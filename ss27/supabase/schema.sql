@@ -12,6 +12,7 @@ create table if not exists rooms (
   phase       text not null default 'lobby',
   step        int  not null default 0,
   ends_at     timestamptz,
+  data        jsonb not null default '{}'::jsonb,
   created_at  timestamptz not null default now()
 );
 
@@ -20,6 +21,8 @@ create table if not exists players (
   id         uuid not null default auth.uid(),
   answers    jsonb not null default '{}'::jsonb,
   bids       jsonb not null default '{}'::jsonb,
+  scenes     text[] not null default '{}',
+  invest     jsonb not null default '{}'::jsonb,
   group_no   int,
   joined_at  timestamptz not null default now(),
   primary key (room, id)
@@ -46,6 +49,9 @@ create table if not exists ideas (
   room        text not null references rooms(code) on delete cascade,
   author      uuid not null default auth.uid(),
   problem_id  uuid references problems(id) on delete set null,
+  kind        text not null default 'free',
+  parent      uuid,
+  meta        jsonb not null default '{}'::jsonb,
   body        text not null check (char_length(body) between 3 and 220),
   created_at  timestamptz not null default now()
 );
@@ -65,6 +71,7 @@ create table if not exists groups (
   name      text,
   seed      text,
   info      jsonb not null default '{}'::jsonb,
+  canvas    jsonb not null default '{}'::jsonb,
   primary key (room, no)
 );
 
@@ -72,7 +79,7 @@ create table if not exists group_items (
   id          uuid primary key default gen_random_uuid(),
   room        text not null references rooms(code) on delete cascade,
   group_no    int  not null,
-  kind        text not null check (kind in ('idea', 'name')),
+  kind        text not null,
   author      uuid not null default auth.uid(),
   body        text not null check (char_length(body) between 1 and 160),
   created_at  timestamptz not null default now()
@@ -85,6 +92,17 @@ create table if not exists group_votes (
   voter     uuid not null default auth.uid(),
   primary key (item_id, voter)
 );
+
+-- Nadgradnja obstoječe baze (v1 → v2). Varno zagnati večkrat.
+alter table rooms add column if not exists data jsonb not null default '{}'::jsonb;
+alter table players add column if not exists scenes text[] not null default '{}';
+alter table players add column if not exists invest jsonb not null default '{}'::jsonb;
+alter table ideas add column if not exists kind text not null default 'free';
+alter table ideas add column if not exists parent uuid;
+alter table ideas add column if not exists meta jsonb not null default '{}'::jsonb;
+alter table groups add column if not exists canvas jsonb not null default '{}'::jsonb;
+alter table group_items drop constraint if exists group_items_kind_check;
+alter table group_items add constraint group_items_kind_check check (kind in ('idea', 'name', 'who', 'today', 'mvp', 'pay'));
 
 create index if not exists problems_room on problems(room);
 create index if not exists ideas_room on ideas(room);
@@ -124,12 +142,12 @@ drop trigger if exists players_guard on players;
 create trigger players_guard before update on players
   for each row execute function guard_group_no();
 
--- Največ 5 glasov za ideje na osebo.
+-- Največ 3 glasovi za »najslabšo idejo« na osebo.
 create or replace function guard_idea_votes() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if (select count(*) from idea_votes where room = new.room and voter = new.voter) >= 5 then
-    raise exception 'največ 5 glasov';
+  if (select count(*) from idea_votes where room = new.room and voter = new.voter) >= 3 then
+    raise exception 'največ 3 glasovi';
   end if;
   return new;
 end $$;
@@ -216,6 +234,10 @@ create policy gi_read on group_items for select to authenticated
 drop policy if exists gi_insert on group_items;
 create policy gi_insert on group_items for insert to authenticated
   with check (author = auth.uid() and group_no = my_group(room));
+
+drop policy if exists gi_insert_host on group_items;
+create policy gi_insert_host on group_items for insert to authenticated
+  with check (is_host(room));
 
 drop policy if exists gv_read on group_votes;
 create policy gv_read on group_votes for select to authenticated

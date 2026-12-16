@@ -47,22 +47,28 @@ Anon ključ je javen po namenu. Podatke ščiti RLS v shemi.
 | `···` → `NOVA SOBA` | Nova igra (dvojni klik) |
 | `PRENESI CSV` | Na koncu: skupine, imena, semena, stopnje ambicije |
 
-Faze in privzeti časi (`js/content.js` → `DURATION`):
+Potek (časi v `js/content.js` → `DURATION`). Soba ostane odprta, zato lahko igro razdeliš na dve uri.
 
-1. Zid problemov · 5 min
-2. Tovarna idej · 5 min (vsak ima 5 glasov)
-3. Vprašalnik · 12 × 30 s, po vsakem razkritje z komentarjem
-4. Kaj gradiš · 75 s, 100 kovancev
-5. Kovanje → ideje v skupini (7 min, 3 glasovi) → ime (3 min, 2 glasova)
-6. Razkritje po številkah, telefoni postanejo zeleni z veliko številko
+**Ura 1: najdi ideje**
+1. **Scene** · 1,5 min · vsak izbere do 3 scene (gaming, fitnes, avti …)
+2. **Lov na bolečino** · 8 min · konkretne kartice (»Odpri čas zaslona …«), potem swipe »tudi mene«
+3. **Najslabša ideja** · 8 min · najslabša app za vroč problem → glasovanje → oder top 3 → vsak obrne tujo grozoto v resno idejo
+4. **Slot machine** · 4 × 90 s · problem × scena × twist
+5. **Shark Tank** · 5 min · 1000 € virtualnega denarja za ideje
 
-Vprašanja, komentarje Mojstra, žanre in čase urejaš v `js/content.js`.
+**Ura 2: ekipe**
+6. **Vibe check** · 6 × 30 s · ambicija (trd filter), ritem, klepet …
+7. **Kovanje** · ekipe po 3 (ostanek po 4), brez vlog
+8. **Startup v 12 min** · seme (kratek seznam idej, v katere so vložili) → 4 kartice: Kdo · Kako danes · Najmanjša verzija · Zakaj 10 €/leto → ime
+9. **Razkritje** · številka, ime, seme in kartice
+
+Vsebino (scene, kartice, twisti, vprašanja, komentarji Mojstra) urejaš v `js/content.js`. Po spremembi kode povečaj `?v=` v uvozih, da telefoni ne berejo stare verzije.
 
 ## Kako deluje ujemanje (`js/match.js`)
 
-1. **Ambicija je trd filter.** Vprašanje 5 (»Kaj hočeš od RPS?«) da osnovo. Skriti signali jo lahko samo znižajo: »Ta nekdo sem jaz« → varčni način, »Tako, da delajo drugi« ali »Kaj je koda?« → največ solidno.
+1. **Ambicija je trd filter.** »Kaj hočeš od RPS?« da osnovo. »Ta nekdo sem jaz« jo zniža na varčni način.
 2. Če se vedra ne dajo razdeliti na 3 in 4, se ljudje premaknejo med sosednjimi vedri. Navzdol je poceni, navzgor drago. Varčni in full send nikoli nista v isti skupini.
-3. Znotraj vedra lokalno iskanje (40 naključnih začetkov + zamenjave) maksimira podobnost: skupni všečkani problemi, skupne ideje, podobni kovanci po žanrih, isti ritem dela. Bonus za različne vloge, malus za več govornikov ali nikogar, ki kodira.
+3. Znotraj vedra lokalno iskanje (40 naključnih začetkov + zamenjave) maksimira podobnost: skupne scene, isti problemi (napisani ali »tudi mene«), isti vložki v Shark Tanku (lastne ideje štejejo kot vložek), isti ritem dela. Vlog ni.
 4. Številke skupin so naključne.
 
 ## Anonimnost

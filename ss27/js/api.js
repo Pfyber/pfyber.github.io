@@ -1,7 +1,7 @@
 // Podatkovni sloj. Isti vmesnik za Supabase (live) in brskalnik (demo).
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { QUESTIONS, GENRES, CATS } from './content.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=2';
+import { QUESTIONS, SCENES, PROMPTS, CARDS, INVEST_TOTAL, INVEST_STEP, hashIdx } from './content.js?v=2';
 
 const uuid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -14,6 +14,8 @@ export async function createApi() {
   if (SUPABASE_URL && SUPABASE_ANON_KEY && !forceDemo) return liveApi();
   return demoApi();
 }
+
+const IDEA_COLS = 'id,author,problem_id,kind,parent,meta,body,created_at';
 
 // =====================================================================
 // LIVE: Supabase
@@ -33,6 +35,7 @@ async function liveApi() {
     return data;
   };
   const rows = async (q) => ok(await q) || [];
+  const dupOk = (error) => { if (error && error.code !== '23505') throw new Error(error.message); };
 
   return {
     mode: 'live',
@@ -41,18 +44,14 @@ async function liveApi() {
       ok(await sb.from('rooms').insert({ code, host_id: uid }));
       return this.getRoom(code);
     },
-    async getRoom(code) {
-      return ok(await sb.from('rooms').select('*').eq('code', code).maybeSingle());
-    },
-    async setRoom(code, patch) {
-      ok(await sb.from('rooms').update(patch).eq('code', code));
-    },
+    async getRoom(code) { return ok(await sb.from('rooms').select('*').eq('code', code).maybeSingle()); },
+    async setRoom(code, patch) { ok(await sb.from('rooms').update(patch).eq('code', code)); },
     watchRoom(code, cb) {
       let last = '';
       const fire = async () => {
         try {
-          const r = await this.getRoom(code);
-          const key = JSON.stringify(r);
+          const [r, me] = await Promise.all([this.getRoom(code), this.me(code)]);
+          const key = JSON.stringify([r, me?.group_no]);
           if (key !== last) { last = key; cb(r); }
         } catch (e) { /* omrežje, poskusi znova */ }
       };
@@ -70,29 +69,21 @@ async function liveApi() {
       ok(await sb.from('players').insert({ room: code, id: uid }));
       return this.me(code);
     },
-    async me(code) {
-      return ok(await sb.from('players').select('*').eq('room', code).eq('id', uid).maybeSingle());
-    },
-    async saveMe(code, patch) {
-      ok(await sb.from('players').update(patch).eq('room', code).eq('id', uid));
-    },
+    async me(code) { return ok(await sb.from('players').select('*').eq('room', code).eq('id', uid).maybeSingle()); },
+    async saveMe(code, patch) { ok(await sb.from('players').update(patch).eq('room', code).eq('id', uid)); },
     async players(code) { return rows(sb.from('players').select('*').eq('room', code)); },
 
     async addProblem(code, cat, body) { ok(await sb.from('problems').insert({ room: code, cat, body, author: uid })); },
     async problems(code) { return rows(sb.from('problems').select('id,author,cat,body,created_at').eq('room', code).order('created_at')); },
     async problemVotes(code) { return rows(sb.from('problem_votes').select('problem_id,voter').eq('room', code)); },
-    async voteProblem(code, id) {
-      const { error } = await sb.from('problem_votes').insert({ room: code, problem_id: id, voter: uid });
-      if (error && error.code !== '23505') throw new Error(error.message);
-    },
+    async voteProblem(code, id) { const { error } = await sb.from('problem_votes').insert({ room: code, problem_id: id, voter: uid }); dupOk(error); },
 
-    async addIdea(code, body, problemId) { ok(await sb.from('ideas').insert({ room: code, body, problem_id: problemId || null, author: uid })); },
-    async ideas(code) { return rows(sb.from('ideas').select('id,author,problem_id,body,created_at').eq('room', code).order('created_at')); },
-    async ideaVotes(code) { return rows(sb.from('idea_votes').select('idea_id,voter').eq('room', code)); },
-    async voteIdea(code, id) {
-      const { error } = await sb.from('idea_votes').insert({ room: code, idea_id: id, voter: uid });
-      if (error && error.code !== '23505') throw new Error(error.message);
+    async addIdea(code, body, problemId, kind = 'free', parent = null, meta = {}) {
+      ok(await sb.from('ideas').insert({ room: code, body, problem_id: problemId || null, kind, parent, meta, author: uid }));
     },
+    async ideas(code) { return rows(sb.from('ideas').select(IDEA_COLS).eq('room', code).order('created_at')); },
+    async ideaVotes(code) { return rows(sb.from('idea_votes').select('idea_id,voter').eq('room', code)); },
+    async voteIdea(code, id) { const { error } = await sb.from('idea_votes').insert({ room: code, idea_id: id, voter: uid }); dupOk(error); },
     async unvoteIdea(code, id) { ok(await sb.from('idea_votes').delete().eq('idea_id', id).eq('voter', uid)); },
 
     async writeGroups(code, groups) {
@@ -107,10 +98,7 @@ async function liveApi() {
     async addItem(code, groupNo, kind, body) { ok(await sb.from('group_items').insert({ room: code, group_no: groupNo, kind, body, author: uid })); },
     async items(code) { return rows(sb.from('group_items').select('id,group_no,kind,author,body,created_at').eq('room', code).order('created_at')); },
     async itemVotes(code) { return rows(sb.from('group_votes').select('item_id,group_no,voter').eq('room', code)); },
-    async voteItem(code, item) {
-      const { error } = await sb.from('group_votes').insert({ room: code, item_id: item.id, group_no: item.group_no, voter: uid });
-      if (error && error.code !== '23505') throw new Error(error.message);
-    },
+    async voteItem(code, item) { const { error } = await sb.from('group_votes').insert({ room: code, item_id: item.id, group_no: item.group_no, voter: uid }); dupOk(error); },
     async unvoteItem(code, itemId) { ok(await sb.from('group_votes').delete().eq('item_id', itemId).eq('voter', uid)); },
   };
 }
@@ -118,7 +106,7 @@ async function liveApi() {
 // =====================================================================
 // DEMO: vse v localStorage, zavihki se sinhronizirajo prek BroadcastChannel
 // =====================================================================
-const KEY = 'ss27-demo-db';
+const KEY = 'ss27-demo-db-v2';
 const empty = () => ({ rooms: {}, players: [], problems: [], problem_votes: [], ideas: [], idea_votes: [], groups: [], group_items: [], group_votes: [] });
 
 function demoApi() {
@@ -138,14 +126,14 @@ function demoApi() {
 
   const isHost = (db, code) => db.rooms[code]?.host_id === uid;
   const myGroup = (db, code) => db.players.find((p) => p.room === code && p.id === uid)?.group_no;
-  const scopeGroup = (db, code, list) => isHost(db, code) ? list : list.filter((x) => x.group_no === myGroup(db, code));
+  const scopeGroup = (db, code, list, key = 'group_no') => isHost(db, code) ? list : list.filter((x) => x[key] === myGroup(db, code));
   const now = () => new Date().toISOString();
 
-  const api = {
+  return {
     mode: 'demo',
     uid,
     async createRoom(code) {
-      tx((db) => { db.rooms[code] = { code, host_id: uid, phase: 'lobby', step: 0, ends_at: null, created_at: now() }; });
+      tx((db) => { db.rooms[code] = { code, host_id: uid, phase: 'lobby', step: 0, ends_at: null, data: {}, created_at: now() }; });
       return this.getRoom(code);
     },
     async getRoom(code) { return load().rooms[code] || null; },
@@ -165,7 +153,7 @@ function demoApi() {
     },
     async join(code) {
       tx((db) => {
-        if (!db.players.find((p) => p.room === code && p.id === uid)) db.players.push({ room: code, id: uid, answers: {}, bids: {}, group_no: null, joined_at: now() });
+        if (!db.players.find((p) => p.room === code && p.id === uid)) db.players.push({ room: code, id: uid, answers: {}, bids: {}, scenes: [], invest: {}, group_no: null, joined_at: now() });
       });
       return this.me(code);
     },
@@ -175,24 +163,20 @@ function demoApi() {
 
     async addProblem(code, cat, body) { tx((db) => db.problems.push({ id: uuid(), room: code, author: uid, cat, body, created_at: now() })); },
     async problems(code) { return load().problems.filter((p) => p.room === code); },
-    async problemVotes(code) {
-      const db = load();
-      return db.problem_votes.filter((v) => v.room === code && (isHost(db, code) || v.voter === uid));
-    },
+    async problemVotes(code) { const db = load(); return db.problem_votes.filter((v) => v.room === code && (isHost(db, code) || v.voter === uid)); },
     async voteProblem(code, id) {
       tx((db) => { if (!db.problem_votes.find((v) => v.problem_id === id && v.voter === uid)) db.problem_votes.push({ room: code, problem_id: id, voter: uid }); });
     },
 
-    async addIdea(code, body, problemId) { tx((db) => db.ideas.push({ id: uuid(), room: code, author: uid, problem_id: problemId || null, body, created_at: now() })); },
-    async ideas(code) { return load().ideas.filter((p) => p.room === code); },
-    async ideaVotes(code) {
-      const db = load();
-      return db.idea_votes.filter((v) => v.room === code && (isHost(db, code) || v.voter === uid));
+    async addIdea(code, body, problemId, kind = 'free', parent = null, meta = {}) {
+      tx((db) => db.ideas.push({ id: uuid(), room: code, author: uid, problem_id: problemId || null, kind, parent, meta, body, created_at: now() }));
     },
+    async ideas(code) { return load().ideas.filter((p) => p.room === code); },
+    async ideaVotes(code) { const db = load(); return db.idea_votes.filter((v) => v.room === code && (isHost(db, code) || v.voter === uid)); },
     async voteIdea(code, id) {
       tx((db) => {
         const mine = db.idea_votes.filter((v) => v.room === code && v.voter === uid);
-        if (mine.length < 5 && !mine.find((v) => v.idea_id === id)) db.idea_votes.push({ room: code, idea_id: id, voter: uid });
+        if (mine.length < 3 && !mine.find((v) => v.idea_id === id)) db.idea_votes.push({ room: code, idea_id: id, voter: uid });
       });
     },
     async unvoteIdea(code, id) { tx((db) => { db.idea_votes = db.idea_votes.filter((v) => !(v.idea_id === id && v.voter === uid)); }); },
@@ -202,14 +186,14 @@ function demoApi() {
         db.groups = db.groups.filter((g) => g.room !== code);
         db.players.forEach((p) => { if (p.room === code) p.group_no = null; });
         for (const g of groups) {
-          db.groups.push({ room: code, no: g.no, members: g.members, ambition: g.ambition, info: g.info, name: null, seed: null });
+          db.groups.push({ room: code, no: g.no, members: g.members, ambition: g.ambition, info: g.info, canvas: {}, name: null, seed: null });
           db.players.forEach((p) => { if (p.room === code && g.members.includes(p.id)) p.group_no = g.no; });
         }
       });
     },
     async groups(code) {
       const db = load();
-      return scopeGroup(db, code, db.groups.filter((g) => g.room === code).map((g) => ({ ...g, group_no: g.no }))).sort((a, b) => a.no - b.no);
+      return scopeGroup(db, code, db.groups.filter((g) => g.room === code), 'no').sort((a, b) => a.no - b.no);
     },
     async updateGroup(code, no, patch) { tx((db) => { Object.assign(db.groups.find((g) => g.room === code && g.no === no), patch); }); },
 
@@ -224,50 +208,58 @@ function demoApi() {
     // ---------- samo demo: boti ----------
     async addBots(code, n) {
       tx((db) => {
-        for (let i = 0; i < n; i++) db.players.push({ room: code, id: 'bot-' + uuid(), bot: true, answers: {}, bids: {}, group_no: null, joined_at: now() });
+        for (let i = 0; i < n; i++) db.players.push({ room: code, id: 'bot-' + uuid(), bot: true, answers: {}, bids: {}, scenes: [], invest: {}, group_no: null, joined_at: now() });
       });
     },
     async resetDemo() { localStorage.removeItem(KEY); bc?.postMessage('change'); },
-    async botTick(code) {
-      tx((db) => botStep(db, code));
-    },
+    async botTick(code) { tx((db) => botStep(db, code)); },
   };
-  return api;
 }
 
 // ---------------------------------------------------------------------
-const BOT_PROBLEMS = [
-  ['sola', 'Nikoli ne vem, kdaj je kateri test. Vse je raztreseno po eAsistentu in Teamsih.'],
-  ['scena', 'Ne najdem soigralcev za ranked, ki niso toksični.'],
-  ['doma', 'Mama vsak teden vrže stran hrano, ker pozabi, kaj je v hladilniku.'],
-  ['frendi', 'Ko gremo ven, se nihče ne zmeni, kdo plača kaj.'],
-  ['sola', 'Ko si bolan, ne veš točno, kaj si zamudil.'],
-  ['sola', 'Malice ne moreš odjaviti pravočasno, ker pozabiš.'],
-  ['doma', 'Dedek ne zna uporabljati telefona, jaz pa nimam časa razlagati.'],
-  ['scena', 'Ne vem, ali napredujem v fitnesu, ker pozabim, kaj sem dvignil.'],
-  ['frendi', 'Za vsak žur so štirje skupinski klepeti in nihče ne ve, kje je.'],
-  ['scena', 'Lokalni bendi nimajo kje oglaševati koncertov.'],
-  ['doma', 'Z bratom se vsak dan kregava, kdo je na vrsti za posodo.'],
-  ['scena', 'Ne vem, kdaj moram na servis in kakšna je normalna cena.'],
+const BOT_PAINS = [
+  ['school', 'Nikoli ne vem, kdaj je kateri test. Vse je raztreseno po eAsistentu in Teamsih.'],
+  ['scene', 'Ne najdem soigralcev za ranked, ki niso toksični.'],
+  ['manual', 'Mama vsak teden vrže stran hrano, ker pozabi, kaj je v hladilniku.'],
+  ['friends', 'Ko gremo ven, se nihče ne zmeni, kdo plača kaj.'],
+  ['screen', 'Na YouTubu 20 minut iščem, kaj bi gledal, potem pa ne gledam nič.'],
+  ['paid', 'Kupil sem rabljen telefon, ki je crknil čez teden dni.'],
+  ['manual', 'Dedek ne zna uporabljati telefona, jaz pa nimam časa razlagati.'],
+  ['scene', 'Ne vem, ali v fitnesu napredujem, ker pozabim, kaj sem dvignil.'],
+  ['friends', 'Za vsak žur so štirje skupinski klepeti in nihče ne ve, kje je.'],
+  ['scene', 'Lokalni bendi nimajo kje oglaševati koncertov.'],
+  ['pay5', 'Da mi nekdo pove, ali je rabljen avto na Bolhi v redu.'],
+  ['search', 'Kje v Kranju lahko popravim telefon pod 30 €.'],
 ];
-const BOT_IDEAS = [
-  'Kviz iz tvojih zapiskov, ki te dan pred testom napade z vprašanji.',
+const BOT_WORST = [
+  'App, ki ti vsakih 5 minut pošlje obvestilo, da si pozabil na test.',
+  'Hladilnik, ki kriči, ko ga odpreš.',
+  'Iskalnik soigralcev, ki te poveže samo z najbolj toksičnimi.',
+  'Račun razdeli tako, da vedno plača tisti, ki je jedel najmanj.',
+  'App za dedka, ki ima 400 gumbov in nobenega napisa.',
+];
+const BOT_FLIP = [
+  'Opomnik za teste, ki se oglasi samo dan prej in ti da 5 vprašanj za ponavljanje.',
   'Hladilnik v telefonu: slikaš račun, app te opomni, preden se kaj pokvari.',
   'Iskalnik soigralcev, ki ocenjuje vedenje namesto ranka.',
-  'En link za žur: kje, kdaj in kdo prinese kaj.',
-  'Slikaš račun, app ga razdeli med prijatelje.',
-  'Koledar koncertov lokalnih bendov. Bend plača 10 € na leto.',
+  'Slikaš račun, app ga pošteno razdeli med prijatelje.',
   'Dedkov zaslon: štirje veliki gumbi, ki jih vnuk nastavi na daljavo.',
-  'Gospodinjska opravila s točkami in tedensko nagrado.',
 ];
-const BOT_GROUP_IDEAS = [
-  'Roguelike, kjer je vsak boss eno poglavje iz učbenika.',
-  'Bot, ki ob polnoči vpraša: si se res učil?',
-  'Skupni koledar testov, ki ga razred ureja sam.',
-  'AI nasprotnik, ki se uči iz tvojih napak.',
-  'Discord bot za iskanje soigralcev brez toksičnosti.',
-  'Zemljevid lokalnih koncertov z opomniki.',
+const BOT_SLOT = [
+  'Discord bot, ki ob nedeljah vpraša, kaj je v hladilniku, in predlaga recept.',
+  'Koledar lokalnih koncertov, kjer bend plača 10 € na leto.',
+  'ESP32 gumb na hladilniku, ki zabeleži, kdaj si kaj vzel.',
+  'Igra, kjer zbiraš točke za opravljena domača opravila.',
+  'Zemljevid serviserjev telefonov z oceno poštene cene.',
+  'AI, ki ti pomaga izbrati rabljen avto po slikah oglasa.',
 ];
+const BOT_GROUP = ['Mobilna verzija za sošolce', 'Najprej samo za naš razred', 'Discord bot namesto aplikacije', 'Spletna stran z enim obrazcem'];
+const BOT_CARD = {
+  who: ['17-letni gamer iz Kranja', 'Mama, ki kuha za štiri', 'Dijak, ki vozi na šolo z avtobusom', 'Lastnik male trgovine'],
+  today: ['Na Discordu in upa na najboljše', 'Na listek na hladilniku', 'Sprašuje prijatelje v klepetu', 'Sploh ne, samo jezi se'],
+  mvp: ['Spletna stran z obrazcem in seznamom', 'Discord bot s tremi ukazi', 'Ena stran na GitHub Pages', 'ESP32 z enim gumbom in LED'],
+  pay: ['Ker prihrani eno uro na teden', 'Ker je ceneje kot ena pica', 'Ker se ne skrega več s prijatelji', 'Ker brez tega izgubi denar'],
+};
 const BOT_NAMES = ['BOSS TEST', 'NOČNE SOVE', 'UČBENIK.EXE', 'ZADNJA MINUTA', 'SEME 42', 'TOKEN KLANEC', 'KROMPIR D.O.O.', 'COLD START'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const chance = (p) => Math.random() < p;
@@ -275,52 +267,71 @@ const chance = (p) => Math.random() < p;
 function botStep(db, code) {
   const room = db.rooms[code];
   if (!room) return;
-  const bots = db.players.filter((p) => p.room === code && p.bot);
   const t = new Date().toISOString();
+  const bots = db.players.filter((p) => p.room === code && p.bot);
+  const step = room.step;
   for (const b of bots) {
-    if (room.phase === 'problems') {
-      const mine = db.problems.filter((p) => p.room === code && p.author === b.id).length;
-      if (mine < 2 && chance(0.25)) {
-        const [cat, body] = pick(BOT_PROBLEMS);
-        db.problems.push({ id: uuid(), room: code, author: b.id, cat, body, created_at: t });
+    const ideas = db.ideas.filter((i) => i.room === code);
+    if (room.phase === 'scenes') {
+      if (!b.scenes.length && chance(0.4)) {
+        const fav = ['gaming', 'sport', 'cars', 'music', 'food', 'tech', 'social'];
+        b.scenes = [...new Set([pick(fav), pick(fav), pick(SCENES).id])].slice(0, 3);
       }
+    } else if (room.phase === 'pains') {
+      const mine = db.problems.filter((p) => p.room === code && p.author === b.id).length;
+      if (mine < 2 && chance(0.2)) { const [cat, body] = pick(BOT_PAINS); db.problems.push({ id: uuid(), room: code, author: b.id, cat, body, created_at: t }); }
       const others = db.problems.filter((p) => p.room === code && p.author !== b.id);
       if (others.length && chance(0.5)) {
         const p = pick(others);
         if (!db.problem_votes.find((v) => v.problem_id === p.id && v.voter === b.id)) db.problem_votes.push({ room: code, problem_id: p.id, voter: b.id });
       }
-    } else if (room.phase === 'ideas') {
-      const mine = db.ideas.filter((p) => p.room === code && p.author === b.id).length;
-      if (mine < 1 && chance(0.3)) {
-        const probs = db.problems.filter((p) => p.room === code);
-        db.ideas.push({ id: uuid(), room: code, author: b.id, problem_id: probs.length ? pick(probs).id : null, body: pick(BOT_IDEAS), created_at: t });
+    } else if (room.phase === 'worst') {
+      const hot = room.data?.hot || [];
+      if (step === 0 && hot.length && !ideas.some((i) => i.author === b.id && i.kind === 'worst') && chance(0.3)) {
+        const p = hot[hashIdx(b.id, hot.length)];
+        db.ideas.push({ id: uuid(), room: code, author: b.id, problem_id: p.id, kind: 'worst', parent: null, meta: { problem: p.body }, body: pick(BOT_WORST), created_at: t });
       }
-      const votes = db.idea_votes.filter((v) => v.room === code && v.voter === b.id);
-      const others = db.ideas.filter((p) => p.room === code && p.author !== b.id);
-      if (votes.length < 5 && others.length && chance(0.4)) {
-        const p = pick(others);
-        if (!votes.find((v) => v.idea_id === p.id)) db.idea_votes.push({ room: code, idea_id: p.id, voter: b.id });
+      if (step === 1) {
+        const votes = db.idea_votes.filter((v) => v.room === code && v.voter === b.id);
+        const worst = ideas.filter((i) => i.kind === 'worst' && i.author !== b.id);
+        if (votes.length < 3 && worst.length && chance(0.4)) {
+          const w = pick(worst);
+          if (!votes.find((v) => v.idea_id === w.id)) db.idea_votes.push({ room: code, idea_id: w.id, voter: b.id });
+        }
       }
-    } else if (room.phase === 'quiz') {
-      const q = QUESTIONS[room.step];
+      if (step === 2 && !ideas.some((i) => i.author === b.id && i.kind === 'flip') && chance(0.3)) {
+        const worst = ideas.filter((i) => i.kind === 'worst' && i.author !== b.id);
+        if (worst.length) {
+          const w = worst[hashIdx(b.id, worst.length)];
+          db.ideas.push({ id: uuid(), room: code, author: b.id, problem_id: w.problem_id, kind: 'flip', parent: w.id, meta: { worst: w.body }, body: pick(BOT_FLIP), created_at: t });
+        }
+      }
+    } else if (room.phase === 'slot') {
+      const s = room.data?.slot;
+      if (s && step >= 1 && !ideas.some((i) => i.author === b.id && i.kind === 'slot' && i.meta?.round === step) && chance(0.3)) {
+        db.ideas.push({ id: uuid(), room: code, author: b.id, problem_id: s.problemId, kind: 'slot', parent: null, meta: { ...s, round: step }, body: pick(BOT_SLOT), created_at: t });
+      }
+    } else if (room.phase === 'shark') {
+      const used = Object.values(b.invest || {}).reduce((x, y) => x + y, 0);
+      const pool = ideas.filter((i) => i.kind !== 'worst' && i.author !== b.id);
+      if (used < INVEST_TOTAL && pool.length && chance(0.4)) {
+        const i = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
+        b.invest = { ...(b.invest || {}), [i.id]: ((b.invest || {})[i.id] || 0) + INVEST_STEP * pick([1, 2, 3]) };
+        const total = Object.values(b.invest).reduce((x, y) => x + y, 0);
+        if (total > INVEST_TOTAL) b.invest[i.id] -= total - INVEST_TOTAL;
+      }
+    } else if (room.phase === 'vibe') {
+      const q = QUESTIONS[step];
       if (q && b.answers[q.id] == null && chance(0.35)) {
-        // ambicija malo bolj realistična
         b.answers[q.id] = q.id === 'ambition' ? pick([0, 0, 1, 1, 1, 2]) : q.id === 'slacker' ? pick([0, 1, 1, 2, 3]) : Math.floor(Math.random() * q.o.length);
       }
-    } else if (room.phase === 'bids') {
-      if (!Object.keys(b.bids).length && chance(0.3)) {
-        let left = 100;
-        const bids = {};
-        const favs = [pick(GENRES), pick(GENRES), pick(GENRES)];
-        while (left > 0) { const g = pick(favs).id; bids[g] = (bids[g] || 0) + 5; left -= 5; }
-        b.bids = bids;
-      }
-    } else if (room.phase === 'g_ideas' || room.phase === 'g_name') {
-      if (!b.group_no) continue;
-      const kind = room.phase === 'g_ideas' ? 'idea' : 'name';
-      const limit = kind === 'idea' ? 3 : 2;
+    } else if (['g_seed', 'g_canvas', 'g_name'].includes(room.phase) && b.group_no) {
+      const kind = room.phase === 'g_seed' ? 'idea' : room.phase === 'g_name' ? 'name' : CARDS[step]?.id;
+      if (!kind) continue;
+      const limit = kind === 'idea' ? 3 : kind === 'name' ? 2 : 1;
       const mine = db.group_items.filter((i) => i.room === code && i.author === b.id && i.kind === kind).length;
-      if (mine < 2 && chance(0.25)) db.group_items.push({ id: uuid(), room: code, group_no: b.group_no, kind, author: b.id, body: pick(kind === 'idea' ? BOT_GROUP_IDEAS : BOT_NAMES), created_at: t });
+      const pool = kind === 'idea' ? BOT_GROUP : kind === 'name' ? BOT_NAMES : BOT_CARD[kind];
+      if (mine < 1 && chance(0.25)) db.group_items.push({ id: uuid(), room: code, group_no: b.group_no, kind, author: b.id, body: pick(pool), created_at: t });
       const items = db.group_items.filter((i) => i.room === code && i.group_no === b.group_no && i.kind === kind);
       const myVotes = db.group_votes.filter((v) => v.voter === b.id && items.some((i) => i.id === v.item_id));
       if (items.length && myVotes.length < limit && chance(0.35)) {
@@ -331,4 +342,4 @@ function botStep(db, code) {
   }
 }
 
-export { CATS };
+export { PROMPTS };

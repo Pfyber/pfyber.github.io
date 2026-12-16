@@ -1,27 +1,24 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js';
-import { matchGroups } from './match.js';
-import { CATS, catById, GENRES, QUESTIONS, PHASES, DURATION, AMBITION_LABEL, BAR_COLORS, TITLE_YEAR, season, newRoomCode, esc, short, fmtTime, phaseIndex } from './content.js';
+import { createApi } from './api.js?v=2';
+import { matchGroups, shortlistFor } from './match.js?v=2';
+import {
+  SCENES, sceneById, PROMPTS, promptById, promptColor, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
+  BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, season, newRoomCode, esc, short, fmtTime, levelIndex,
+} from './content.js?v=2';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
-const H = {
-  api: null, code: null, room: null, d: {}, quizStats: false, seen: new Set(), lastHtml: '', busy: false,
-  forgeUntil: 0,
-};
+const H = { api: null, code: null, room: null, d: {}, quizStats: false, seen: new Set(), lastHtml: '', busy: false, forgeUntil: 0, spinUntil: 0 };
 
 // ------------------------------------------------------------ skaliranje
-function fit() {
-  const s = Math.min(innerWidth / 1280, innerHeight / 720);
-  stage.style.transform = `scale(${s})`;
-}
+function fit() { stage.style.transform = `scale(${Math.min(innerWidth / 1280, innerHeight / 720)})`; }
 addEventListener('resize', fit);
 fit();
 
 // ------------------------------------------------------------ zagon
 async function boot() {
   try { H.api = await createApi(); } catch (e) {
-    stage.innerHTML = `<h1>Napaka pri povezavi</h1><p class="orange mono">${esc(e.message)}</p><p class="muted">V Supabase vklopi anonimno prijavo (Authentication → Sign In / Providers).</p>`;
+    stage.innerHTML = `<h1>Napaka pri povezavi</h1><p class="orange mono">${esc(e.message)}</p>`;
     return;
   }
   const want = (new URLSearchParams(location.search).get('room') || localStorage.getItem('ss27-host-room') || '').toUpperCase();
@@ -32,7 +29,13 @@ async function boot() {
   localStorage.setItem('ss27-host-room', H.code);
   history.replaceState(null, '', '?room=' + H.code + (location.search.includes('demo') ? '&demo' : ''));
   drawTools();
-  H.api.watchRoom(H.code, (r) => { if (r) { const changed = r.phase !== H.room?.phase || r.step !== H.room?.step; H.room = r; if (changed) { H.lastHtml = ''; H.seen = new Set(); } refresh(); } });
+  H.api.watchRoom(H.code, (r) => {
+    if (!r) return;
+    const changed = r.phase !== H.room?.phase || r.step !== H.room?.step;
+    H.room = r;
+    if (changed) { H.lastHtml = ''; H.seen = new Set(); }
+    refresh();
+  });
   setInterval(refresh, 2000);
   setInterval(tick, 250);
   if (H.api.mode === 'demo') setInterval(() => { if (H.d.bots) H.api.botTick(H.code); }, 1200);
@@ -40,29 +43,25 @@ async function boot() {
 
 async function newRoom() {
   for (let i = 0; i < 6; i++) {
-    const code = newRoomCode();
-    try { return await H.api.createRoom(code); } catch (e) { /* koda zasedena, poskusi drugo */ }
+    try { return await H.api.createRoom(newRoomCode()); } catch (e) { /* zasedeno */ }
   }
   throw new Error('Sobe ni bilo mogoče ustvariti.');
 }
 
 function drawTools() {
   tools.innerHTML = `<button data-a="menu" title="Orodja">···</button><span id="tl" style="display:none;gap:6px">
-    <button data-a="next">NAPREJ (PRESLEDNICA)</button>
-    <button data-a="plus">+60 S</button>
-    <button data-a="new">NOVA SOBA</button>
+    <button data-a="next">NAPREJ (PRESLEDNICA)</button><button data-a="plus">+60 S</button><button data-a="new">NOVA SOBA</button>
     ${H.api.mode === 'demo' ? '<button data-a="bots">+6 BOTOV</button><button data-a="reset">PONASTAVI DEMO</button>' : ''}</span>`;
   tools.onclick = async (e) => {
     const a = e.target.closest('button')?.dataset.a;
     if (a === 'menu') { const tl = document.getElementById('tl'); tl.style.display = tl.style.display === 'none' ? 'flex' : 'none'; }
     if (a === 'next') next();
     if (a === 'plus' && H.room.ends_at) await H.api.setRoom(H.code, { ends_at: new Date(Math.max(Date.now(), new Date(H.room.ends_at)) + 60000).toISOString() });
-    if (a === 'new' && confirmish('Res nova soba? Trenutna igra ostane shranjena.')) { localStorage.removeItem('ss27-host-room'); location.href = location.pathname + (location.search.includes('demo') ? '?demo' : ''); }
+    if (a === 'new' && confirmish()) { localStorage.removeItem('ss27-host-room'); location.href = location.pathname + (location.search.includes('demo') ? '?demo' : ''); }
     if (a === 'bots') { await H.api.addBots(H.code, 6); H.d.bots = true; refresh(); }
     if (a === 'reset') { await H.api.resetDemo(); localStorage.removeItem('ss27-host-room'); location.reload(); }
   };
 }
-// brez blokirajočih dialogov: dvojni klik v 3 s potrdi
 let pending = 0;
 function confirmish() { if (Date.now() - pending < 3000) return true; pending = Date.now(); toast('Klikni še enkrat za potrditev.'); return false; }
 function toast(msg) {
@@ -72,7 +71,6 @@ function toast(msg) {
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2500);
 }
-
 addEventListener('keydown', (e) => {
   if (e.target.matches('input,textarea')) return;
   if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); next(); }
@@ -81,29 +79,48 @@ stage.addEventListener('click', (e) => { if (e.target.closest('[data-next]')) ne
 
 // ------------------------------------------------------------ prehodi
 const endsIn = (sec) => new Date(Date.now() + sec * 1000).toISOString();
+const pickRand = (a) => a[Math.floor(Math.random() * a.length)];
 
 async function next() {
   if (H.busy || !H.room) return;
   H.busy = true;
   try {
-    const r = H.room;
-    const set = (p) => H.api.setRoom(H.code, p);
+    const r = H.room, c = H.code, a = H.api;
+    const set = (p) => a.setRoom(c, p);
     switch (r.phase) {
-      case 'lobby': await set({ phase: 'problems', step: 0, ends_at: endsIn(DURATION.problems) }); break;
-      case 'problems': await set({ phase: 'ideas', step: 0, ends_at: endsIn(DURATION.ideas) }); break;
-      case 'ideas': H.quizStats = false; await set({ phase: 'quiz', step: 0, ends_at: endsIn(DURATION.quiz) }); break;
-      case 'quiz':
+      case 'lobby': await set({ phase: 'scenes', step: 0, ends_at: endsIn(DURATION.scenes) }); break;
+      case 'scenes': await set({ phase: 'pains', step: 0, ends_at: endsIn(DURATION.pains) }); break;
+      case 'pains': {
+        const hot = (await hotProblems()).slice(0, 5).map((p) => ({ id: p.id, body: p.body }));
+        await set({ phase: 'worst', step: 0, ends_at: endsIn(DURATION.worst_write), data: { ...r.data, hot } });
+        break;
+      }
+      case 'worst':
+        if (r.step === 0) await set({ step: 1, ends_at: endsIn(DURATION.worst_vote) });
+        else if (r.step === 1) await set({ step: 2, ends_at: null });
+        else if (r.step === 2) await set({ step: 3, ends_at: endsIn(DURATION.worst_flip) });
+        else await set({ phase: 'slot', step: 0, ends_at: null });
+        break;
+      case 'slot':
+        if (r.step < 4) await spin(r.step + 1);
+        else await set({ phase: 'shark', step: 0, ends_at: endsIn(DURATION.shark) });
+        break;
+      case 'shark': H.quizStats = false; await set({ phase: 'vibe', step: 0, ends_at: endsIn(DURATION.vibe) }); break;
+      case 'vibe':
         if (!H.quizStats) { H.quizStats = true; H.lastHtml = ''; await set({ ends_at: new Date().toISOString() }); break; }
         H.quizStats = false;
-        if (r.step + 1 < QUESTIONS.length) await set({ step: r.step + 1, ends_at: endsIn(DURATION.quiz) });
-        else await set({ phase: 'bids', step: 0, ends_at: endsIn(DURATION.bids) });
+        if (r.step + 1 < QUESTIONS.length) await set({ step: r.step + 1, ends_at: endsIn(DURATION.vibe) });
+        else await runMatch();
         break;
-      case 'bids': await runMatch(); break;
-      case 'match': await set({ phase: 'g_ideas', step: 0, ends_at: endsIn(DURATION.g_ideas) }); break;
-      case 'g_ideas': await pickWinners('idea', 'seed'); await set({ phase: 'g_name', step: 0, ends_at: endsIn(DURATION.g_name) }); break;
-      case 'g_name': await pickWinners('name', 'name'); await set({ phase: 'reveal', step: 0, ends_at: null }); break;
+      case 'match': await set({ phase: 'g_seed', step: 0, ends_at: endsIn(DURATION.g_seed) }); break;
+      case 'g_seed': await pickWinners('idea', (g, v) => ({ seed: v })); await set({ phase: 'g_canvas', step: 0, ends_at: endsIn(DURATION.g_canvas) }); break;
+      case 'g_canvas':
+        if (r.step < CARDS.length - 1) await set({ step: r.step + 1, ends_at: endsIn(DURATION.g_canvas) });
+        else { await pickCanvas(); await set({ phase: 'g_name', step: 0, ends_at: endsIn(DURATION.g_name) }); }
+        break;
+      case 'g_name': await pickWinners('name', (g, v) => ({ name: v || 'SKUPINA ' + g.no })); await set({ phase: 'reveal', step: 0, ends_at: null }); break;
       case 'reveal': {
-        const n = (await H.api.groups(H.code)).length;
+        const n = (await a.groups(c)).length;
         if (r.step < n) await set({ step: r.step + 1 });
         else await set({ phase: 'done', step: n });
         break;
@@ -117,89 +134,126 @@ async function next() {
   }
 }
 
-async function runMatch() {
-  H.forgeUntil = Date.now() + 4200;
-  await H.api.setRoom(H.code, { phase: 'match', step: 0, ends_at: null });
-  const [players, problems, pv, ideas, iv] = await Promise.all([
-    H.api.players(H.code), H.api.problems(H.code), H.api.problemVotes(H.code), H.api.ideas(H.code), H.api.ideaVotes(H.code),
-  ]);
-  const likes = { problems: new Map(), ideas: new Map() };
-  const add = (m, k, v) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(v); };
-  problems.forEach((p) => add(likes.problems, p.author, p.id));
-  pv.forEach((v) => add(likes.problems, v.voter, v.problem_id));
-  ideas.forEach((i) => add(likes.ideas, i.author, i.id));
-  iv.forEach((v) => add(likes.ideas, v.voter, v.idea_id));
-  const groups = matchGroups(players, likes, { problems: new Map(problems.map((p) => [p.id, p])) });
-  await H.api.writeGroups(H.code, groups);
-  await H.api.setRoom(H.code, { step: 1 }); // sproži osvežitev pri vseh
+async function hotProblems() {
+  const [probs, pv] = await Promise.all([H.api.problems(H.code), H.api.problemVotes(H.code)]);
+  const cnt = (id) => pv.filter((v) => v.problem_id === id).length;
+  return probs.map((p) => ({ ...p, v: cnt(p.id) })).sort((a, b) => b.v - a.v || a.created_at.localeCompare(b.created_at));
 }
 
-async function pickWinners(kind, field) {
-  const [groups, items, votes] = await Promise.all([H.api.groups(H.code), H.api.items(H.code), H.api.itemVotes(H.code)]);
+async function spin(k) {
+  const [hot, players] = await Promise.all([hotProblems(), H.api.players(H.code)]);
+  const used = new Set(Object.values(H.room.data?.used || {}).flat());
+  const pool = hot.slice(0, 8).filter((p) => !used.has(p.id));
+  const prob = pickRand(pool.length ? pool : hot.slice(0, 8)) || { id: null, body: 'Karkoli te jezi' };
+  const sceneCounts = {};
+  players.forEach((p) => (p.scenes || []).forEach((s) => { sceneCounts[s] = (sceneCounts[s] || 0) + 1; }));
+  const weighted = Object.entries(sceneCounts).flatMap(([s, n]) => Array(n).fill(s));
+  const scene = pickRand(weighted.length ? weighted : SCENES.map((s) => s.id));
+  const usedT = new Set(H.room.data?.twists || []);
+  const twist = pickRand(TWISTS.filter((t) => !usedT.has(t))) || pickRand(TWISTS);
+  const slot = { problemId: prob.id, problem: short(prob.body, 120), scene, sceneLabel: sceneById[scene]?.label || scene, twist };
+  H.spinUntil = Date.now() + 2600;
+  const data = { ...H.room.data, slot, twists: [...usedT, twist], used: { ...(H.room.data?.used || {}), [k]: [prob.id] } };
+  await H.api.setRoom(H.code, { phase: 'slot', step: k, ends_at: endsIn(DURATION.slot + 3), data });
+}
+
+async function runMatch() {
+  H.forgeUntil = Date.now() + 4500;
+  await H.api.setRoom(H.code, { phase: 'match', step: 0, ends_at: null });
+  const [players, problems, pv, ideas] = await Promise.all([H.api.players(H.code), H.api.problems(H.code), H.api.problemVotes(H.code), H.api.ideas(H.code)]);
+  const likes = { problems: new Map(), ideas: new Map() };
+  const addP = (k, v) => { if (!likes.problems.has(k)) likes.problems.set(k, new Set()); likes.problems.get(k).add(v); };
+  const addI = (k, id, amt) => { if (!likes.ideas.has(k)) likes.ideas.set(k, new Map()); const m = likes.ideas.get(k); m.set(id, (m.get(id) || 0) + amt); };
+  problems.forEach((p) => addP(p.author, p.id));
+  pv.forEach((v) => addP(v.voter, v.problem_id));
+  ideas.forEach((i) => { if (i.kind !== 'worst') addI(i.author, i.id, 300); });
+  players.forEach((p) => Object.entries(p.invest || {}).forEach(([id, amt]) => addI(p.id, id, amt)));
+  const groups = matchGroups(players, likes, { problems: new Map(problems.map((p) => [p.id, p])), ideas: new Map(ideas.map((i) => [i.id, i])) });
+  await H.api.writeGroups(H.code, groups);
+  // kratek seznam semen za vsako skupino
   for (const g of groups) {
+    for (const i of shortlistFor(g.members, players, ideas, 4)) await H.api.addItem(H.code, g.no, 'idea', i.body.slice(0, 160));
+  }
+  await H.api.setRoom(H.code, { step: 1 });
+}
+
+async function winnersBy(kind) {
+  const [groups, items, votes] = await Promise.all([H.api.groups(H.code), H.api.items(H.code), H.api.itemVotes(H.code)]);
+  return groups.map((g) => {
     const list = items.filter((i) => i.group_no === g.no && i.kind === kind)
       .map((i) => ({ ...i, v: votes.filter((x) => x.item_id === i.id).length, r: Math.random() }))
       .sort((a, b) => b.v - a.v || b.r - a.r);
-    const val = list[0]?.body || (field === 'name' ? 'SKUPINA ' + g.no : null);
-    await H.api.updateGroup(H.code, g.no, { [field]: val });
+    return { g, top: list[0]?.body || null };
+  });
+}
+async function pickWinners(kind, patch) {
+  const used = new Set();
+  for (const { g, top } of await winnersBy(kind)) {
+    let v = top;
+    if (kind === 'name' && v) { while (used.has(v)) v += ' II'; used.add(v); }
+    await H.api.updateGroup(H.code, g.no, patch(g, v));
   }
+}
+async function pickCanvas() {
+  const per = {};
+  for (const c of CARDS) for (const { g, top } of await winnersBy(c.id)) { per[g.no] = per[g.no] || {}; if (top) per[g.no][c.id] = top; }
+  for (const [no, canvas] of Object.entries(per)) await H.api.updateGroup(H.code, +no, { canvas });
 }
 
 // ------------------------------------------------------------ podatki
+const NEED = {
+  lobby: ['players'], scenes: ['players'], pains: ['players', 'problems', 'pv'],
+  worst: ['players', 'ideas', 'iv'], slot: ['players', 'ideas'], shark: ['players', 'ideas'], vibe: ['players'],
+  match: ['groups', 'players'], g_seed: ['groups', 'items', 'votes'], g_canvas: ['groups', 'items', 'votes'], g_name: ['groups', 'items', 'votes'],
+  reveal: ['groups', 'items', 'votes'], done: ['groups'],
+};
 async function refresh() {
   if (!H.room) return;
-  const a = H.api, c = H.code, p = H.room.phase;
+  const a = H.api, c = H.code;
   try {
-    const need = {
-      lobby: ['players'],
-      problems: ['players', 'problems', 'pv'],
-      ideas: ['players', 'ideas', 'iv', 'problems'],
-      quiz: ['players'],
-      bids: ['players'],
-      match: ['groups', 'players'],
-      g_ideas: ['groups', 'items', 'votes'],
-      g_name: ['groups', 'items', 'votes'],
-      reveal: ['groups', 'items', 'votes'],
-      done: ['groups', 'items', 'votes'],
-    }[p] || [];
-    const fetchers = { players: a.players, problems: a.problems, pv: a.problemVotes, ideas: a.ideas, iv: a.ideaVotes, groups: a.groups, items: a.items, votes: a.itemVotes };
-    const res = await Promise.all(need.map((k) => fetchers[k].call(a, c)));
+    const need = NEED[H.room.phase] || [];
+    const f = { players: a.players, problems: a.problems, pv: a.problemVotes, ideas: a.ideas, iv: a.ideaVotes, groups: a.groups, items: a.items, votes: a.itemVotes };
+    const res = await Promise.all(need.map((k) => f[k].call(a, c)));
     need.forEach((k, i) => { H.d[k] = res[i]; });
     if (H.d.players) H.d.bots = H.d.players.some((x) => x.bot);
-  } catch (e) { /* omrežje: naslednjič */ }
+  } catch (e) { /* omrežje */ }
   render();
 }
 
 // ------------------------------------------------------------ izris
-function head(label) {
-  const n = phaseIndex(H.room.phase);
+function head(sub = '') {
+  const n = levelIndex(H.room.phase);
+  const label = H.room.phase === 'lobby' ? `SEZONA ${season()}${H.api.mode === 'demo' ? ' · DEMO' : ''}` : `${n} / 8 · ${LEVEL_NAME[H.room.phase] || ''}${sub ? ' · ' + sub : ''}`;
   return `<header><div class="wm">STARTUP SIMULATOR <span class="lime">${TITLE_YEAR}</span></div>
-    <div class="phasebar"><span class="label" style="margin-right:10px">${label}</span>${[1, 2, 3, 4, 5, 6].map((i) => `<div class="${i <= n ? 'on' : ''}"></div>`).join('')}</div></header>`;
+    <div class="phasebar"><span class="label" style="margin-right:10px">${label}</span>${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<div class="${i <= n ? 'on' : ''}" style="width:22px"></div>`).join('')}</div></header>`;
 }
 const foot = (text, btn) => `<footer><div class="label">${text}</div>${btn ? `<button class="btn" data-next>${btn}</button>` : ''}</footer>`;
 const stat = (label, val, o = false, id = '') => `<div class="stat ${o ? 'o' : ''}"><span class="label" style="font-size:11px;${o ? 'color:var(--orange)' : ''}">${label}</span><b ${id ? `id="${id}"` : ''}>${val}</b></div>`;
 const timerStat = () => stat('ČAS', '', true, 'ht');
+const bigTimer = (label = 'ČAS') => `<div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0"><div class="label orange">${label}</div><div class="cond orange" id="ht" style="font-weight:800;font-size:72px;line-height:1"></div></div>`;
+const nPlayers = () => (H.d.players || []).length;
 
 function render() {
-  const r = H.room;
-  const views = { lobby: vLobby, problems: vProblems, ideas: vIdeas, quiz: vQuiz, bids: vBids, match: vMatch, g_ideas: vGroups, g_name: vGroups, reveal: vReveal, done: vDone };
-  const out = (views[r.phase] || vLobby)();
+  const views = { lobby: vLobby, scenes: vScenes, pains: vPains, worst: vWorst, slot: vSlot, shark: vShark, vibe: vVibe, match: vMatch, g_seed: vGroups, g_canvas: vGroups, g_name: vGroups, reveal: vReveal, done: vDone };
+  const out = (views[H.room.phase] || vLobby)();
   if (out !== H.lastHtml) {
     H.lastHtml = out;
     stage.innerHTML = out;
-    if (r.phase === 'lobby') drawQR();
+    if (H.room.phase === 'lobby') drawQR();
     tick();
   }
 }
-
 function tick() {
   const el = document.getElementById('ht');
   const r = H.room;
   if (!r) return;
   const left = r.ends_at ? (new Date(r.ends_at) - Date.now()) / 1000 : null;
   if (el) el.textContent = left == null ? '–' : fmtTime(left);
-  if (r.phase === 'quiz' && !H.quizStats && left != null && left <= 0) { H.quizStats = true; render(); }
+  if (r.phase === 'vibe' && !H.quizStats && left != null && left <= 0) { H.quizStats = true; render(); }
   if (r.phase === 'match' && H.forgeUntil && Date.now() > H.forgeUntil) { H.forgeUntil = 0; render(); }
+  if (r.phase === 'slot' && H.spinUntil && Date.now() > H.spinUntil) { H.spinUntil = 0; H.landAt = Date.now(); H.lastHtml = ''; render(); }
+  const pr = document.getElementById('prompt-now');
+  if (pr) { const p = PROMPTS[Math.floor(Date.now() / 40000) % PROMPTS.length]; if (pr.dataset.id !== p.id) { pr.dataset.id = p.id; pr.innerHTML = promptHtml(p); } }
 }
 
 function joinUrl() {
@@ -215,96 +269,171 @@ function drawQR() {
   el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
 
+function cards(list, fn) {
+  return list.map((x, i) => { const fresh = !H.seen.has(x.id); H.seen.add(x.id); return fn(x, i, fresh); }).join('');
+}
+
+// ---------- lobby
 function vLobby() {
-  const n = (H.d.players || []).length;
   const shown = joinUrl().replace(/^https?:\/\//, '').split('?')[0].replace(/\/$/, '');
-  return `${head(`SEZONA ${season()} · KOVANJE SKUPIN${H.api.mode === 'demo' ? ' · DEMO' : ''}`)}
+  return `${head()}
   <section style="display:flex;gap:40px;align-items:stretch">
-    <div class="grow" style="display:flex;flex-direction:column;gap:12px;justify-content:center">
-      <div class="label">PRIDRUŽI SE NA</div>
-      <div class="cond" style="font-weight:700;font-size:${shown.length > 28 ? 40 : 52}px;line-height:1">${esc(shown)}</div>
-      <div class="row" style="gap:10px;margin-top:6px">
-        ${H.code.split('').map((ch) => `<div class="letter">${ch}</div>`).join('')}
-        <div style="margin-left:18px;display:flex;flex-direction:column;gap:6px"><div class="label">TELEFONOV V SOBI</div><div class="cond lime" style="font-weight:800;font-size:56px;line-height:1">${n}</div></div>
+    <div class="grow" style="display:flex;flex-direction:column;gap:10px;justify-content:center">
+      <div style="font-size:22px;line-height:1.3;max-width:640px">${esc(TAGLINE)}</div>
+      <div class="label" style="margin-top:6px">PRIDRUŽI SE NA</div>
+      <div class="cond" style="font-weight:700;font-size:${shown.length > 28 ? 40 : 48}px;line-height:1">${esc(shown)}</div>
+      <div class="row" style="gap:10px;margin-top:4px">
+        ${H.code.split('').map((ch) => `<div class="letter" style="width:68px;height:80px;font-size:58px">${ch}</div>`).join('')}
+        <div style="margin-left:18px;display:flex;flex-direction:column;gap:6px"><div class="label">TELEFONOV V SOBI</div><div class="cond lime" style="font-weight:800;font-size:56px;line-height:1">${nPlayers()}</div></div>
       </div>
-      <p class="muted" style="margin:4px 0 0;font-size:18px">Brez imena, brez računa. Nihče ne ve, kaj si napisal.</p>
     </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="qr" id="qr"></div><div class="label">SKENIRAJ</div></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="qr" id="qr" style="width:200px;height:200px"></div><div class="label">SKENIRAJ</div></div>
   </section>
-  <section style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px">
-    <div class="label">DANES NAS ČAKA</div>
-    <div class="grid6">${PHASES.map((p) => `<div class="box" style="padding:12px;display:flex;flex-direction:column;gap:6px"><div class="label lime">${p.n}</div><div class="cond" style="font-weight:700;font-size:22px;line-height:1">${p.t}</div><div class="muted" style="font-size:14px;line-height:1.3">${p.d}</div></div>`).join('')}</div>
+  <section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:14px">
+    ${LEVELS.map((l) => `<div class="box" style="padding:10px 12px;display:flex;flex-direction:column;gap:4px"><div class="label lime">${l.n}</div><div class="cond" style="font-weight:700;font-size:20px;line-height:1">${l.t}</div><div class="muted" style="font-size:13px;line-height:1.3">${l.d}</div></div>`).join('')}
   </section>
-  ${foot('SVOJO SKUPINO IZVEŠ ŠELE NA KONCU. PO ŠTEVILKI.', 'ZAČNI')}`;
+  ${foot('VSE JE ANONIMNO. SVOJO EKIPO IZVEŠ ŠELE NA KONCU.', 'ZAČNI')}`;
 }
 
-function cardsHtml(list, render) {
-  return list.map((x, i) => {
-    const fresh = !H.seen.has(x.id);
-    H.seen.add(x.id);
-    return render(x, i, fresh);
-  }).join('');
+// ---------- 1 scene
+function vScenes() {
+  const players = H.d.players || [];
+  const done = players.filter((p) => (p.scenes || []).length).length;
+  const cnt = Object.fromEntries(SCENES.map((s) => [s.id, 0]));
+  players.forEach((p) => (p.scenes || []).forEach((s) => { if (s in cnt) cnt[s]++; }));
+  const max = Math.max(1, ...Object.values(cnt));
+  const top = SCENES.slice().sort((a, b) => cnt[b.id] - cnt[a.id])[0];
+  return `${head()}
+  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1>V katerih scenah živi ta razred?</h1><div class="muted" style="font-size:20px">Izberi do 3. Tudi gaming, TikTok in avti štejejo. Še posebej oni.</div></div>
+    <div class="row" style="gap:10px;flex-shrink:0">${stat('IZBRALO', `${done}/${players.length}`)}${timerStat()}</div></section>
+  <section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+    ${SCENES.map((s) => {
+      const n = cnt[s.id], hot = n === max && n > 0;
+      return `<div class="box" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;${hot ? 'border-color:var(--lime)' : ''}">
+        <div class="between"><div style="font-size:19px;font-weight:500">${esc(s.label)}</div><div class="cond" style="font-weight:800;font-size:28px;line-height:1;${hot ? 'color:var(--lime)' : n ? '' : 'color:var(--line)'}">${n}</div></div>
+        <div class="thin"><div style="width:${Math.round(n / max * 100)}%;${hot ? '' : 'background:var(--text)'}"></div></div></div>`;
+    }).join('')}
+  </section>
+  ${foot(done && cnt[top.id] ? `NAJMOČNEJŠA SCENA: ${esc(top.label.toUpperCase())}` : 'IZBIRAJ NA TELEFONU.', 'NA LOV')}`;
 }
 
-function vProblems() {
+// ---------- 2 lov na bolečino
+function promptHtml(p) {
+  return `<div class="label" style="color:${promptColor(p.id)}">KARTICA TRENUTKA · ${esc(p.tag)}</div><div class="cond" style="font-weight:700;font-size:30px;line-height:1.1">${esc(p.q.replace('{scene}', 'tvoji'))}</div>`;
+}
+function vPains() {
   const probs = H.d.problems || [], pv = H.d.pv || [];
   const cnt = (id) => pv.filter((v) => v.problem_id === id).length;
   const ranked = probs.map((p) => ({ ...p, v: cnt(p.id) })).sort((a, b) => b.v - a.v || b.created_at.localeCompare(a.created_at)).slice(0, 12);
-  return `${head('FAZA 1 / 6 · ZID PROBLEMOV')}
-  <section class="between" style="align-items:flex-end;gap:32px">
-    <div style="display:flex;flex-direction:column;gap:10px"><h1 style="font-size:40px">Kaj jezi tebe, tvojo družino, prijatelje ali tvojo sceno?</h1>
-      <div class="row mono" style="gap:16px;font-size:12px">${CATS.map((c) => `<span style="color:${c.color}">■ ${c.label}</span>`).join('')}</div></div>
-    <div class="row" style="gap:10px;flex-shrink:0">${stat('PROBLEMOV', probs.length)}${stat('GLASOV', pv.length)}${timerStat()}</div>
+  const p0 = PROMPTS[Math.floor(Date.now() / 40000) % PROMPTS.length];
+  return `${head()}
+  <section style="display:flex;gap:24px;align-items:stretch">
+    <div class="box grow" id="prompt-now" data-id="${p0.id}" style="padding:14px 18px;display:flex;flex-direction:column;gap:6px">${promptHtml(p0)}</div>
+    <div class="row" style="gap:10px;flex-shrink:0;align-items:stretch">${stat('PROBLEMOV', probs.length)}${stat('»TUDI MENE«', pv.length)}${timerStat()}</div>
   </section>
-  ${ranked.length ? `<section class="grid4">${cardsHtml(ranked, (p, i, fresh) => {
-    const c = catById[p.cat] || CATS[0];
+  ${ranked.length ? `<section class="grid4">${cards(ranked, (p, i, fresh) => {
     const hot = i < 3 && p.v > 0;
-    return `<div class="pcard ${hot ? 'hot' : ''}" style="${fresh ? '' : 'animation:none'}"><div class="between"><span class="label" style="font-size:11px;color:${c.color}">${c.label}</span><span class="mono" style="font-weight:700;font-size:15px;color:${hot ? 'var(--lime)' : 'var(--muted)'}">+${p.v}</span></div><div style="font-size:16px;line-height:1.3">${esc(short(p.body, 110))}</div></div>`;
-  })}</section>` : `<div class="center muted" style="font-size:24px">Zid je prazen. Prvi problem bo legendaren.</div>`}
-  ${foot(`${(H.d.players || []).length} TELEFONOV · PIŠI NA TELEFONU. GLASUJ ZA PROBLEME, KI JEZIJO TUDI TEBE.`, 'NA IDEJE')}`;
+    return `<div class="pcard ${hot ? 'hot' : ''}" style="${fresh ? '' : 'animation:none'}"><div class="between"><span class="label" style="font-size:11px;color:${promptColor(p.cat)}">${esc(promptById[p.cat]?.tag || '')}</span><span class="mono" style="font-weight:700;font-size:15px;color:${hot ? 'var(--lime)' : 'var(--muted)'}">+${p.v}</span></div><div style="font-size:16px;line-height:1.3">${esc(short(p.body, 110))}</div></div>`;
+  })}</section>` : `<div class="center muted" style="font-size:24px">Zid je prazen. Odpri telefon, odgovori na kartico.</div>`}
+  ${foot(`${nPlayers()} TELEFONOV · NAPIŠI VSAJ DVA PROBLEMA. POTEM SWIPAJ »TUDI MENE«.`, 'NAJSLABŠA IDEJA')}`;
 }
 
-function vIdeas() {
-  const ideas = H.d.ideas || [], iv = H.d.iv || [], probs = new Map((H.d.problems || []).map((p) => [p.id, p]));
-  const cnt = (id) => iv.filter((v) => v.idea_id === id).length;
-  const ranked = ideas.map((i) => ({ ...i, v: cnt(i.id) })).sort((a, b) => b.v - a.v || a.created_at.localeCompare(b.created_at));
-  const top = ranked.slice(0, 5);
-  const max = Math.max(1, ...top.map((t) => t.v));
-  const fresh = ideas.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).filter((i) => !top.includes(i)).slice(0, 5);
-  return `${head('FAZA 2 / 6 · TOVARNA IDEJ')}
-  <section class="between" style="align-items:flex-end;gap:32px"><h1 style="font-size:40px">Kakšna aplikacija bi to rešila?</h1>
-    <div class="row" style="gap:10px;flex-shrink:0">${stat('IDEJ', ideas.length)}${stat('GLASOV', iv.length)}${timerStat()}</div></section>
-  <section style="display:flex;gap:24px">
-    <div class="grow" style="display:flex;flex-direction:column;gap:8px"><div class="label lime">LESTVICA</div>
-      ${top.length ? top.map((t, i) => `<div class="box" style="padding:10px 14px;display:flex;gap:14px;align-items:center;${i === 0 && t.v ? 'border-color:var(--lime)' : ''}">
-        <div class="cond" style="font-weight:800;font-size:30px;width:28px;color:${i === 0 && t.v ? 'var(--lime)' : 'var(--muted)'}">${i + 1}</div>
-        <div class="grow" style="display:flex;flex-direction:column;gap:4px"><div style="font-size:18px;font-weight:500;line-height:1.25">${esc(short(t.body, 90))}</div>
-        <div class="label" style="font-size:11px">${t.problem_id && probs.get(t.problem_id) ? 'REŠUJE: ' + esc(short(probs.get(t.problem_id).body, 60)).toUpperCase() : 'PROSTA IDEJA'}</div></div>
-        <div style="width:120px;display:flex;flex-direction:column;gap:4px;align-items:flex-end"><div class="mono lime" style="font-weight:700;font-size:16px">+${t.v}</div><div class="thin" style="width:100%"><div style="width:${Math.round(t.v / max * 100)}%"></div></div></div>
-      </div>`).join('') : '<div class="muted" style="font-size:22px">Še nobene ideje. Telefoni v roke.</div>'}
-    </div>
-    <aside style="width:320px;display:flex;flex-direction:column;gap:8px"><div class="label">PRAVKAR PADLO NOTER</div>
-      ${fresh.map((f) => `<div style="border:1px dashed var(--line);padding:10px 12px;font-size:16px;line-height:1.3;color:#C9CDD2">${esc(short(f.body, 90))}</div>`).join('')}
-    </aside>
+// ---------- 3 najslabša ideja
+function vWorst() {
+  const s = H.room.step;
+  const ideas = H.d.ideas || [], iv = H.d.iv || [];
+  const worst = ideas.filter((i) => i.kind === 'worst');
+  const flips = ideas.filter((i) => i.kind === 'flip');
+  const hot = H.room.data?.hot || [];
+  if (s === 0) {
+    return `${head('PIŠI')}
+    <section class="between" style="align-items:flex-start;gap:32px"><div style="display:flex;flex-direction:column;gap:10px"><div class="label orange">REVERSE BRAINSTORMING</div><h1 style="font-size:56px">Napiši NAJSLABŠO možno aplikacijo.</h1><div class="muted" style="font-size:22px">Vsak telefon dobi enega od petih najbolj vročih problemov.</div></div>${bigTimer()}</section>
+    <section style="display:flex;flex-direction:column;gap:8px">${hot.map((p, i) => `<div class="box" style="padding:10px 14px;display:flex;gap:14px;align-items:center"><div class="cond orange" style="font-weight:800;font-size:28px;width:24px">${i + 1}</div><div style="font-size:19px">${esc(short(p.body, 120))}</div></div>`).join('')}</section>
+    ${foot(`GROZOT: ${worst.length} · BOLJ BUTASTO = BOLJE`, 'GLASOVANJE')}`;
+  }
+  if (s === 1) {
+    return `${head('GLASUJ')}
+    <section class="between" style="align-items:flex-start;gap:32px"><div style="display:flex;flex-direction:column;gap:10px"><div class="label orange">GLASOVANJE</div><h1 style="font-size:64px">Katera je najbolj smešna?</h1><div class="muted" style="font-size:22px">${worst.length} grozot. Vsak ima 3 glasove.</div></div>${bigTimer()}</section>
+    <section class="center"><div class="cond" style="font-weight:800;font-size:160px;line-height:1">${iv.length}</div><div class="label">ODDANIH GLASOV</div></section>
+    ${foot('ZMAGOVALCE POKAŽEMO NA ODRU.', 'RAZGLASI')}`;
+  }
+  if (s === 2) {
+    const top = worst.map((w) => ({ ...w, v: iv.filter((x) => x.idea_id === w.id).length })).sort((a, b) => b.v - a.v).slice(0, 3);
+    return `${head('ODER')}
+    <section style="display:flex;flex-direction:column;gap:6px"><div class="label orange">NAJBOLJ GROZNE IDEJE RAZREDA</div><h1 style="font-size:52px">Čestitamo. To je katastrofa.</h1></section>
+    <section style="display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:16px;align-items:end">
+      ${[1, 0, 2].map((k) => {
+        const w = top[k];
+        if (!w) return '<div></div>';
+        const hgt = [320, 260, 220][k];
+        return `<div class="pcard" style="min-height:${hgt}px;justify-content:space-between;animation-delay:${(2 - k) * 500}ms;animation-fill-mode:backwards;${k === 0 ? 'border-color:var(--orange)' : ''}">
+          <div class="between"><div class="cond" style="font-weight:800;font-size:56px;line-height:1;color:${k === 0 ? 'var(--orange)' : 'var(--muted)'}">#${k + 1}</div><div class="mono" style="font-weight:700;font-size:18px">+${w.v}</div></div>
+          <div style="font-size:${k === 0 ? 24 : 19}px;line-height:1.3;font-weight:500">${esc(short(w.body, 150))}</div>
+          <div class="label" style="font-size:11px">PROBLEM: ${esc(short(w.meta?.problem || '', 60)).toUpperCase()}</div></div>`;
+      }).join('')}
+    </section>
+    ${foot('ZDAJ PA RESNO: VSAKA GROZOTA SKRIVA DOBRO IDEJO.', 'OBRNI JIH')}`;
+  }
+  return `${head('OBRNI')}
+  <section class="between" style="align-items:flex-start;gap:32px"><div style="display:flex;flex-direction:column;gap:10px"><div class="label lime">OBRNI GROZOTO</div><h1 style="font-size:52px">Vsak dobi tujo grozno idejo. Kaj je v njej dobrega?</h1></div>${bigTimer()}</section>
+  <section class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cards(flips.slice(-6).reverse(), (f, i, fresh) => `<div class="pcard" style="${fresh ? '' : 'animation:none'}"><div class="label" style="font-size:11px;text-decoration:line-through">${esc(short(f.meta?.worst || '', 60))}</div><div style="font-size:17px;line-height:1.3;font-weight:500">${esc(short(f.body, 120))}</div></div>`)}</section>
+  ${foot(`OBRNJENIH: ${flips.length}`, 'SLOT MACHINE')}`;
+}
+
+// ---------- 4 slot
+function vSlot() {
+  const s = H.room.data?.slot, k = H.room.step;
+  if (!k || !s) {
+    return `${head()}
+    <div class="center" style="gap:18px"><div class="forge">SLOT MACHINE</div><div style="font-size:28px">Problem × scena × twist. 4 vrtljaji, 90 sekund za idejo.</div><div class="muted" style="font-size:20px">Ne razmišljaj preveč. Prva ideja je dovolj dobra.</div></div>
+    ${foot('PRITISNI ZA PRVI VRTLJAJ.', 'ZAVRTI')}`;
+  }
+  const spinning = H.spinUntil > Date.now();
+  const roundIdeas = (H.d.ideas || []).filter((i) => i.kind === 'slot' && i.meta?.round === k);
+  const reel = (label, val, cls, delay) => `<div class="reel"><div class="label">${label}</div><div class="reel-win"><div class="reel-val ${cls} ${spinning ? 'spin' : Date.now() - (H.landAt || 0) < 1500 ? 'land' : ''}" style="animation-delay:${delay}ms">${esc(val)}</div></div></div>`;
+  return `${head(`VRTLJAJ ${k} / 4`)}
+  <section class="between" style="align-items:flex-start;gap:24px"><h1 style="font-size:40px">Kakšna aplikacija bi to bila?</h1>${bigTimer()}</section>
+  <section style="display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px">
+    ${reel('PROBLEM', s.problem, '', 0)}${reel('ZA SCENO', s.sceneLabel, 'lime', 400)}${reel('TWIST', s.twist, 'orange', 800)}
   </section>
-  ${foot('VSAK IMA 5 GLASOV. ISTI GLASOVI = VEČJA MOŽNOST, DA STE SKUPAJ.', 'NA VPRAŠALNIK')}`;
+  <section class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${spinning ? '' : cards(roundIdeas.slice(-6).reverse(), (f, i, fresh) => `<div class="pcard" style="${fresh ? '' : 'animation:none'}"><div style="font-size:17px;line-height:1.3">${esc(short(f.body, 120))}</div></div>`)}</section>
+  ${foot(`IDEJ V TEM VRTLJAJU: ${roundIdeas.length}`, k < 4 ? 'NASLEDNJI VRTLJAJ' : 'SHARK TANK')}`;
 }
 
-function vQuiz() {
+// ---------- 5 shark tank
+function vShark() {
+  const players = H.d.players || [], ideas = H.d.ideas || [];
+  const money = {};
+  let investors = 0, total = 0;
+  players.forEach((p) => { const e = Object.entries(p.invest || {}); if (e.length) investors++; e.forEach(([id, v]) => { money[id] = (money[id] || 0) + v; total += v; }); });
+  const ranked = ideas.filter((i) => i.kind !== 'worst' && money[i.id]).map((i) => ({ ...i, m: money[i.id] })).sort((a, b) => b.m - a.m).slice(0, 7);
+  const max = Math.max(1, ...ranked.map((r) => r.m));
+  const pool = ideas.filter((i) => i.kind !== 'worst').length;
+  return `${head()}
+  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:52px">Shark Tank</h1><div class="muted" style="font-size:20px">Vsak ima ${INVEST_TOTAL} €. Vloži v ideje, ki bi jih res uporabljal. ${pool} idej na trgu.</div></div>
+    <div class="row" style="gap:10px;flex-shrink:0">${stat('VLAGATELJEV', `${investors}/${players.length}`)}${stat('VLOŽENO', total.toLocaleString('sl-SI') + ' €')}${timerStat()}</div></section>
+  <section style="display:flex;flex-direction:column;gap:7px">
+    ${ranked.length ? ranked.map((r, i) => `<div class="box" style="padding:8px 14px;display:flex;gap:14px;align-items:center;${i === 0 ? 'border-color:var(--lime)' : ''}">
+      <div class="cond" style="font-weight:800;font-size:26px;width:24px;color:${i === 0 ? 'var(--lime)' : 'var(--muted)'}">${i + 1}</div>
+      <div class="grow" style="font-size:17px;font-weight:500;line-height:1.25">${esc(short(r.body, 110))}</div>
+      <div style="width:220px;display:flex;flex-direction:column;gap:4px;align-items:flex-end"><div class="mono lime" style="font-weight:700;font-size:16px">${r.m.toLocaleString('sl-SI')} €</div><div class="thin" style="width:100%"><div style="width:${Math.round(r.m / max * 100)}%"></div></div></div></div>`).join('')
+      : '<div class="muted" style="font-size:24px">Trg je še tih. Telefoni v roke.</div>'}
+  </section>
+  ${foot('KAMOR VLOŽIŠ, TJA TE VLEČE PRI UJEMANJU EKIP.', 'VIBE CHECK')}`;
+}
+
+// ---------- 6 vibe
+function vVibe() {
   const q = QUESTIONS[H.room.step];
   const players = H.d.players || [];
   const answered = players.filter((p) => p.answers?.[q.id] != null);
-  if (!H.quizStats && players.length && answered.length === players.length) { H.quizStats = true; }
-  const label = `FAZA 3 / 6 · VPRAŠANJE ${H.room.step + 1} / ${QUESTIONS.length}`;
+  if (!H.quizStats && players.length && answered.length === players.length) H.quizStats = true;
+  const sub = `${H.room.step + 1} / ${QUESTIONS.length}`;
   if (!H.quizStats) {
-    return `${head(label)}
-    <section class="between" style="align-items:flex-start;gap:32px">
-      <div style="display:flex;flex-direction:column;gap:10px"><div class="label orange">${esc(q.tag)}</div><h1 style="font-size:60px">${esc(q.q)}</h1></div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0"><div class="label orange">ČAS</div><div class="cond orange" id="ht" style="font-weight:800;font-size:96px;line-height:1"></div></div>
-    </section>
+    return `${head(sub)}
+    <section class="between" style="align-items:flex-start;gap:32px"><div style="display:flex;flex-direction:column;gap:10px"><div class="label orange">${esc(q.tag)}</div><h1 style="font-size:60px">${esc(q.q)}</h1></div>${bigTimer()}</section>
     <section class="grid4" style="grid-template-columns:repeat(${q.o.length},minmax(0,1fr))">${q.o.map((o, i) => `<div class="box" style="padding:18px;display:flex;flex-direction:column;gap:12px"><div class="mono" style="font-size:20px;font-weight:700;color:${BAR_COLORS[i]}">${'ABCD'[i]}</div><div style="font-size:24px;font-weight:500;line-height:1.25">${esc(o)}</div></div>`).join('')}</section>
-    <section style="display:flex;flex-direction:column;gap:8px"><div class="between"><div class="label">ODGOVORI</div><div class="cond" style="font-weight:800;font-size:32px"><span class="lime">${answered.length}</span> / ${players.length}</div></div>
-      <div class="thin"><div style="width:${players.length ? Math.round(answered.length / players.length * 100) : 0}%"></div></div></section>
+    <section style="display:flex;flex-direction:column;gap:8px"><div class="between"><div class="label">ODGOVORI</div><div class="cond" style="font-weight:800;font-size:32px"><span class="lime">${answered.length}</span> / ${players.length}</div></div><div class="thin"><div style="width:${players.length ? Math.round(answered.length / players.length * 100) : 0}%"></div></div></section>
     ${foot('ODGOVARJAJ NA TELEFONU. ANONIMNO.', 'POKAŽI IZID')}`;
   }
   const counts = q.o.map((_, i) => answered.filter((p) => p.answers[q.id] === i).length);
@@ -312,131 +441,108 @@ function vQuiz() {
   const pct = counts.map((c) => Math.round((c / total) * 100));
   const topI = counts.indexOf(Math.max(...counts));
   const comment = answered.length ? q.c[topI].replace('{p}', pct[topI]) : 'Nihče ni odgovoril. Tudi to je odgovor.';
-  const nextQ = QUESTIONS[H.room.step + 1];
-  return `${head(label)}
+  const nq = QUESTIONS[H.room.step + 1];
+  return `${head(sub)}
   <section style="display:flex;flex-direction:column;gap:8px"><div class="label orange">${esc(q.tag)}</div><h1 style="font-size:48px">${esc(q.q)}</h1></section>
   <section style="display:flex;gap:32px">
-    <div class="grow" style="display:flex;flex-direction:column;gap:14px">${q.o.map((o, i) => `<div style="display:flex;flex-direction:column;gap:6px">
-      <div class="between" style="align-items:baseline"><div style="font-size:20px;font-weight:500"><span class="mono muted" style="margin-right:10px">${'ABCD'[i]}</span>${esc(o)}</div><div class="cond" style="font-weight:800;font-size:32px;color:${BAR_COLORS[i]}">${pct[i]} %</div></div>
-      <div class="bar"><div style="width:${pct[i]}%;background:${BAR_COLORS[i]}"></div></div></div>`).join('')}</div>
+    <div class="grow" style="display:flex;flex-direction:column;gap:14px">${q.o.map((o, i) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="between"><div style="font-size:20px;font-weight:500"><span class="mono muted" style="margin-right:10px">${'ABCD'[i]}</span>${esc(o)}</div><div class="cond" style="font-weight:800;font-size:32px;color:${BAR_COLORS[i]}">${pct[i]} %</div></div><div class="bar"><div style="width:${pct[i]}%;background:${BAR_COLORS[i]}"></div></div></div>`).join('')}</div>
     <aside style="width:340px;display:flex;flex-direction:column;gap:14px">
       <div style="border:1px solid var(--lime);padding:18px;display:flex;flex-direction:column;gap:10px"><div class="label lime">MOJSTER</div><p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${esc(comment)}</p></div>
-      <div class="two" style="gap:10px">${stat('ODGOVORI', `${answered.length}/${players.length}`)}${stat('NAJPOGOSTEJE', answered.length ? 'ABCD'[topI] : '–')}</div>
-      <div class="label" style="line-height:1.5">ODGOVORI SO ANONIMNI. VIDI SE SAMO RAZRED KOT CELOTA.</div>
+      ${stat('ODGOVORI', `${answered.length}/${players.length}`)}
     </aside>
   </section>
-  ${foot(nextQ ? 'NASLEDNJE: ' + esc(nextQ.tag) : 'NASLEDNJE: KAJ GRADIŠ', 'NAPREJ')}`;
+  ${foot(nq ? 'NASLEDNJE: ' + esc(nq.tag) : 'NASLEDNJE: KOVANJE SKUPIN', nq ? 'NAPREJ' : 'KUJ SKUPINE')}`;
 }
 
-function vBids() {
-  const players = H.d.players || [];
-  const done = players.filter((p) => p.bids && Object.keys(p.bids).length);
-  const sum = Object.fromEntries(GENRES.map((g) => [g.id, done.reduce((s, p) => s + (+p.bids[g.id] || 0), 0)]));
-  const max = Math.max(1, ...Object.values(sum));
-  const ranked = GENRES.slice().sort((a, b) => sum[b.id] - sum[a.id]);
-  const lead = ranked[0];
-  return `${head('FAZA 4 / 6 · KAJ GRADIŠ')}
-  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><div class="label orange">ŽANRSKA DRAŽBA</div><h1>Trg žanrov v živo</h1></div>
-    <div class="row" style="gap:10px;flex-shrink:0">${stat('PONUDB', `${done.length}/${players.length}`)}${timerStat()}</div></section>
-  <section style="display:flex;gap:32px">
-    <div class="grow" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px">${ranked.map((g, i) => `<div style="display:flex;flex-direction:column;gap:5px">
-      <div class="between"><div style="font-size:19px;font-weight:500">${g.label}</div><div class="mono" style="font-weight:700;font-size:16px;color:${i === 0 && sum[g.id] ? 'var(--lime)' : 'var(--muted)'}">${sum[g.id]}</div></div>
-      <div class="thin" style="height:10px"><div style="width:${Math.round(sum[g.id] / max * 100)}%;background:${i === 0 ? 'var(--lime)' : 'var(--text)'}"></div></div></div>`).join('')}</div>
-    <aside style="width:300px"><div style="border:1px solid var(--lime);padding:18px;display:flex;flex-direction:column;gap:10px"><div class="label lime">MOJSTER</div>
-      <p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${done.length && sum[lead.id] ? `${esc(lead.label)} vodi s ${sum[lead.id]} kovanci. Trg je spregovoril.` : 'Trg je tih. Kovanci čakajo.'}</p></div></aside>
-  </section>
-  ${foot('VSAK IMA 100 KOVANCEV. NA KONCU KUJEMO SKUPINE.', 'KUJ SKUPINE')}`;
-}
-
+// ---------- 7 kovanje + skupine
+const seats = (g) => g.members.map(() => '<span style="width:10px;height:10px;background:var(--text);display:inline-block"></span>').join('');
 function vMatch() {
   const groups = H.d.groups || [];
   if (H.forgeUntil > Date.now() || !groups.length) {
-    return `${head('FAZA 5 / 6 · KOVANJE')}
-    <div class="center" style="gap:24px"><div class="forge spark">KUJEMO SKUPINE</div>
-    <div class="muted" style="font-size:24px">Problemi × ideje × odgovori × kovanci</div><div class="label pulse">NIHČE NE VE, KDO JE S KOM</div></div>`;
+    return `${head()}<div class="center" style="gap:24px"><div class="forge spark">KUJEMO SKUPINE</div>
+    <div class="muted" style="font-size:24px">Scene × problemi × investicije × vibe. Brez vlog.</div><div class="label pulse">NIHČE NE VE, KDO JE S KOM</div></div>`;
   }
   const s3 = groups.filter((g) => g.members.length === 3).length, s4 = groups.filter((g) => g.members.length === 4).length;
-  const other = groups.length - s3 - s4;
-  return `${head('FAZA 5 / 6 · KOVANJE')}
-  <section style="display:flex;flex-direction:column;gap:10px"><div class="label lime">SKOVANO</div><h1 style="font-size:64px">${groups.length} anonimnih skupin.</h1>
-    <div class="muted" style="font-size:22px">${(H.d.players || []).length} ljudi · ${s3} × 3${s4 ? ` · ${s4} × 4` : ''}${other ? ` · ${other} drugih` : ''}. Telefoni že vedo, kam spadajo.</div></section>
-  <section class="grid4">${groups.map((g, i) => `<div class="pcard" style="animation-delay:${i * 90}ms;animation-fill-mode:backwards"><div class="between"><span class="label">SKUPINA ?</span><span class="row" style="gap:3px">${g.members.map(() => '<span style="width:10px;height:10px;background:var(--text);display:inline-block"></span>').join('')}</span></div><div class="cond" style="font-weight:800;font-size:44px;line-height:1">${g.info?.match ?? '–'} %</div><div class="label" style="font-size:11px">UJEMANJE</div></div>`).join('')}</section>
-  ${foot('NASLEDNJE: V SKUPINI ANONIMNO METATE IDEJE.', 'ZAČNI DELO V SKUPINAH')}`;
+  return `${head()}
+  <section style="display:flex;flex-direction:column;gap:10px"><div class="label lime">SKOVANO</div><h1 style="font-size:64px">${groups.length} anonimnih ekip.</h1>
+    <div class="muted" style="font-size:22px">${nPlayers()} ljudi · ${s3} × 3${s4 ? ` · ${s4} × 4` : ''}. Vsaka ekipa ima na telefonu ideje, v katere so člani vložili.</div></section>
+  <section class="grid4">${groups.map((g, i) => `<div class="pcard" style="animation-delay:${i * 90}ms;animation-fill-mode:backwards"><div class="between"><span class="label">EKIPA ?</span><span class="row" style="gap:3px">${seats(g)}</span></div><div class="cond" style="font-weight:800;font-size:44px;line-height:1">${g.info?.match ?? '–'} %</div><div class="label" style="font-size:11px">${esc((g.info?.chips || [])[0] || 'UJEMANJE')}</div></div>`).join('')}</section>
+  ${foot('NASLEDNJE: STARTUP V 12 MINUTAH.', 'ZAČNI')}`;
 }
 
 function vGroups() {
-  const kind = H.room.phase === 'g_ideas' ? 'idea' : 'name';
-  const groups = H.d.groups || [], items = H.d.items || [];
+  const ph = H.room.phase, st = H.room.step;
+  const kind = ph === 'g_seed' ? 'idea' : ph === 'g_name' ? 'name' : CARDS[st]?.id;
+  const groups = H.d.groups || [], items = H.d.items || [], votes = H.d.votes || [];
   const cnt = (no) => items.filter((i) => i.group_no === no && i.kind === kind).length;
+  const vcnt = (no) => votes.filter((v) => v.group_no === no && items.some((i) => i.id === v.item_id && i.kind === kind)).length;
   const max = Math.max(1, ...groups.map((g) => cnt(g.no)));
-  const total = items.filter((i) => i.kind === kind).length;
-  const steps = [['KORAK 1 · IDEJE', kind === 'idea'], ['KORAK 2 · IME', kind === 'name']];
-  return `${head('FAZA 5 / 6 · ANONIMNE SKUPINE')}
+  const steps = [['SEME', ph === 'g_seed'], ...CARDS.map((c, i) => [c.tag, ph === 'g_canvas' && st === i]), ['IME', ph === 'g_name']];
+  const title = ph === 'g_seed' ? 'Vsaka ekipa izbira seme ideje.' : ph === 'g_name' ? 'Ekipe iščejo ime.' : CARDS[st].q;
+  return `${head(ph === 'g_canvas' ? `KARTICA ${st + 1} / 4` : '')}
   <section class="between" style="align-items:flex-end;gap:32px">
-    <div style="display:flex;flex-direction:column;gap:12px"><h1>${kind === 'idea' ? 'Skupine kujejo. Nihče ne ve, kdo je s kom.' : 'Skupine iščejo ime.'}</h1>
-      <div class="row">${steps.map(([t, on]) => `<div class="mono" style="padding:6px 12px;font-size:12px;${on ? 'background:var(--lime);color:var(--bg);font-weight:700' : 'border:1px solid var(--line);color:var(--muted)'}">${t}</div>`).join('')}</div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0"><div class="label orange">DO KONCA KORAKA</div><div class="cond orange" id="ht" style="font-weight:800;font-size:72px;line-height:1"></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px"><h1 style="font-size:${ph === 'g_canvas' ? 40 : 44}px">${esc(title)}</h1>
+      <div class="row" style="flex-wrap:wrap">${steps.map(([t, on]) => `<div class="mono" style="padding:6px 10px;font-size:12px;${on ? 'background:var(--lime);color:var(--bg);font-weight:700' : 'border:1px solid var(--line);color:var(--muted)'}">${t}</div>`).join('')}</div></div>
+    ${bigTimer('DO KONCA')}
   </section>
   <section class="grid4" style="gap:12px">${groups.map((g) => {
     const n = cnt(g.no), lead = n === max && n > 0;
-    return `<div class="box" style="padding:14px;display:flex;flex-direction:column;gap:10px;${lead ? 'border-color:var(--lime)' : ''}">
-      <div class="between" style="align-items:center"><span class="label">SKUPINA ?</span><span class="row" style="gap:3px">${g.members.map(() => '<span style="width:10px;height:10px;background:var(--text);display:inline-block"></span>').join('')}</span></div>
-      <div class="row" style="align-items:baseline"><div class="cond" style="font-weight:800;font-size:56px;line-height:.9;${lead ? 'color:var(--lime)' : ''}">${n}</div><div class="label">${kind === 'idea' ? 'IDEJ' : 'IMEN'}</div></div>
+    return `<div class="box" style="padding:14px;display:flex;flex-direction:column;gap:8px;${lead ? 'border-color:var(--lime)' : ''}">
+      <div class="between" style="align-items:center"><span class="label">EKIPA ?</span><span class="row" style="gap:3px">${seats(g)}</span></div>
+      <div class="row" style="align-items:baseline"><div class="cond" style="font-weight:800;font-size:52px;line-height:.9;${lead ? 'color:var(--lime)' : ''}">${n}</div><div class="label">PREDLOGOV · ${vcnt(g.no)} GLASOV</div></div>
       <div class="thin"><div style="width:${Math.round(n / max * 100)}%;${lead ? '' : 'background:var(--text)'}"></div></div></div>`;
   }).join('')}</section>
-  ${foot(`${groups.length} SKUPIN · SKUPAJ ${total} ${kind === 'idea' ? 'IDEJ' : 'PREDLOGOV IMEN'}`, kind === 'idea' ? 'NA IMENA' : 'NA RAZKRITJE')}`;
+  ${foot('VSE SE DOGAJA ANONIMNO NA TELEFONIH.', ph === 'g_name' ? 'RAZKRITJE' : 'NAPREJ')}`;
 }
 
+// ---------- 8 razkritje
 function vReveal() {
   const groups = H.d.groups || [];
   const k = H.room.step;
   if (k === 0) {
-    return `${head('FAZA 6 / 6 · RAZKRITJE')}
-    <div class="center" style="gap:20px"><div class="forge">RAZKRITJE</div><div class="muted" style="font-size:28px">${groups.length} skupin. Telefone v roke. Ko se prižge tvoja številka, poišči svoje.</div></div>
-    ${foot('ŠTEVILKE GREDO PO VRSTI.', 'PRVA SKUPINA')}`;
+    return `${head()}<div class="center" style="gap:20px"><div class="forge">RAZKRITJE</div><div class="muted" style="font-size:28px">${groups.length} ekip. Telefone v roke. Ko se prižge tvoja številka, poišči svoje.</div></div>
+    ${foot('ŠTEVILKE GREDO PO VRSTI.', 'PRVA EKIPA')}`;
   }
   const g = groups.find((x) => x.no === k);
   if (!g) return vDone();
-  const items = H.d.items || [];
-  const ideas = items.filter((i) => i.group_no === g.no && i.kind === 'idea').length;
-  const names = items.filter((i) => i.group_no === g.no && i.kind === 'name').length;
-  return `${head(`FAZA 6 / 6 · RAZKRITJE ${k} / ${groups.length}`)}
-  <section style="display:flex;gap:32px;flex:1">
-    <div style="width:300px;display:flex;flex-direction:column;gap:10px"><div class="bignum"><div class="between mono" style="font-weight:700;font-size:13px;letter-spacing:.08em"><span>SKUPINA</span><span>${g.members.length} ČLANI</span></div>
-      <div class="cond" style="font-weight:800;font-size:${g.no > 9 ? 220 : 300}px;line-height:.8;text-align:center">${g.no}</div></div>
+  const cv = g.canvas || {};
+  return `${head(`${k} / ${groups.length}`)}
+  <section style="display:flex;gap:28px;flex:1;min-height:0">
+    <div style="width:270px;display:flex;flex-direction:column;gap:10px"><div class="bignum" style="width:270px;height:340px"><div class="between mono" style="font-weight:700;font-size:13px;letter-spacing:.08em"><span>EKIPA</span><span>${g.members.length} ČLANI · ${g.info?.match ?? '–'} %</span></div>
+      <div class="cond" style="font-weight:800;font-size:${g.no > 9 ? 200 : 280}px;line-height:.8;text-align:center">${g.no}</div></div>
       <div class="label" style="line-height:1.5">NA TELEFONIH SE PRIŽGE ISTA ŠTEVILKA.</div></div>
-    <div class="grow" style="display:flex;flex-direction:column;gap:16px">
-      <div style="display:flex;flex-direction:column;gap:4px"><div class="label">IME, KI SO GA IZBRALI</div><div class="cond" style="font-weight:800;font-size:${(g.name || '').length > 16 ? 64 : 88}px;line-height:.95">${esc(g.name || 'SKUPINA ' + g.no)}</div></div>
-      <div style="border:1px solid var(--lime);padding:16px 18px;display:flex;flex-direction:column;gap:6px"><div class="label lime">SEME IDEJE</div><p style="margin:0;font-size:24px;line-height:1.3;font-weight:500">${esc(g.seed || 'Seme bodo izbrali skupaj.')}</p></div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${stat('IDEJ V SKUPINI', ideas)}${stat('PREDLOGOV IMEN', names)}${stat('UJEMANJE', (g.info?.match ?? '–') + ' %')}</div>
-      <div class="two" style="gap:10px">
-        <div class="box" style="background:none;padding:12px 14px;display:flex;flex-direction:column;gap:4px"><div class="label lime">ZAKAJ VI</div><p style="margin:0;font-size:17px;line-height:1.35">${esc(g.info?.why || '')}</p></div>
-        <div style="border:1px solid var(--orange);padding:12px 14px;display:flex;flex-direction:column;gap:4px"><div class="label orange">OPOZORILO</div><p style="margin:0;font-size:17px;line-height:1.35">${esc(g.info?.warn || '')}</p></div>
+    <div class="grow" style="display:flex;flex-direction:column;gap:12px;min-width:0">
+      <div class="cond" style="font-weight:800;font-size:${(g.name || '').length > 16 ? 56 : 76}px;line-height:.95">${esc(g.name || 'EKIPA ' + g.no)}</div>
+      <div style="border:1px solid var(--lime);padding:12px 16px;display:flex;flex-direction:column;gap:4px"><div class="label lime">SEME</div><p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${esc(short(g.seed || 'Seme izberejo skupaj.', 150))}</p></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${CARDS.map((c) => `<div class="box" style="padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label" style="font-size:11px">${c.tag}</div><div style="font-size:16px;line-height:1.3">${esc(short(cv[c.id] || '–', 90))}</div></div>`).join('')}</div>
+      <div class="two" style="gap:8px">
+        <div style="border:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label lime" style="font-size:11px">ZAKAJ VI</div><p style="margin:0;font-size:15px;line-height:1.35">${esc(short(g.info?.why || '', 160))}</p></div>
+        <div style="border:1px solid var(--orange);padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label orange" style="font-size:11px">OPOZORILO</div><p style="margin:0;font-size:15px;line-height:1.35">${esc(g.info?.warn || '')}</p></div>
       </div>
     </div>
   </section>
-  ${foot(`SKUPINA ${g.no}: DVIGNITE TELEFONE IN SE POIŠČITE.`, k < groups.length ? 'NASLEDNJA SKUPINA' : 'POVZETEK')}`;
+  ${foot(`EKIPA ${g.no}: DVIGNITE TELEFONE IN SE POIŠČITE.`, k < groups.length ? 'NASLEDNJA EKIPA' : 'POVZETEK')}`;
 }
 
 function vDone() {
   const groups = H.d.groups || [];
-  return `${head('KONEC · POVZETEK')}
-  <section class="between" style="align-items:flex-end"><h1 style="font-size:56px">${groups.length} ekip je skovanih.</h1><button class="btn ghost" data-csv style="height:44px;font-size:18px">PRENESI CSV</button></section>
-  <section style="overflow:hidden"><table class="sum"><thead><tr><th>ŠT.</th><th>IME</th><th>SEME IDEJE</th><th>ČLANOV</th></tr></thead><tbody>
-    ${groups.map((g) => `<tr><td class="cond lime" style="font-weight:800;font-size:28px">${g.no}</td><td class="cond" style="font-weight:700;font-size:22px">${esc(g.name || '')}</td><td style="font-size:16px">${esc(short(g.seed || '–', 90))}</td><td class="mono">${g.members.length}</td></tr>`).join('')}
+  return `${head()}
+  <section class="between" style="align-items:flex-end"><h1 style="font-size:52px">${groups.length} ekip, ${groups.length} startupov.</h1><button class="btn ghost" data-csv style="height:44px;font-size:18px">PRENESI CSV</button></section>
+  <section style="overflow:hidden"><table class="sum"><thead><tr><th>ŠT.</th><th>IME</th><th>SEME</th><th>ZA KOGA</th></tr></thead><tbody>
+    ${groups.map((g) => `<tr><td class="cond lime" style="font-weight:800;font-size:26px">${g.no}</td><td class="cond" style="font-weight:700;font-size:20px">${esc(g.name || '')}</td><td style="font-size:15px">${esc(short(g.seed || '–', 80))}</td><td style="font-size:14px" class="muted">${esc(short(g.canvas?.who || '–', 50))}</td></tr>`).join('')}
   </tbody></table></section>
-  ${foot('STOPNJE AMBICIJ SO SAMO V CSV ZA MOJSTRA. EKIPE JIH VIDIJO NA SVOJIH TELEFONIH.', '')}`;
+  ${foot('CSV IMA ŠE CELOTNE KARTICE IN STOPNJE AMBICIJ (SAMO ZA MOJSTRA).', '')}`;
 }
 
 function csv() {
   const groups = H.d.groups || [];
   const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-  const rows = [['skupina', 'ime', 'seme', 'clanov', 'stopnja', 'ujemanje', 'zakaj', 'opozorilo']]
-    .concat(groups.map((g) => [g.no, g.name, g.seed, g.members.length, AMBITION_LABEL[g.ambition], g.info?.match, g.info?.why, g.info?.warn]));
+  const rows = [['ekipa', 'ime', 'seme', 'kdo', 'kako_danes', 'najmanjsa_verzija', 'zakaj_10_eur', 'clanov', 'stopnja', 'ujemanje', 'zakaj', 'opozorilo']]
+    .concat(groups.map((g) => [g.no, g.name, g.seed, g.canvas?.who, g.canvas?.today, g.canvas?.mvp, g.canvas?.pay, g.members.length, AMBITION_LABEL[g.ambition], g.info?.match, g.info?.why, g.info?.warn]));
   const blob = new Blob(['﻿' + rows.map((r) => r.map(q).join(';')).join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `ss${TITLE_YEAR}-${H.code}-skupine.csv`;
+  a.download = `ss${TITLE_YEAR}-${H.code}-ekipe.csv`;
   a.click();
 }
 
