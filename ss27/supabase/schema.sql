@@ -1,0 +1,240 @@
+-- Startup Simulator 2027 · shema za Supabase
+-- Zaženi celotno datoteko v Supabase → SQL Editor → New query → Run.
+-- Pred tem: Authentication → Sign In / Providers → vklopi "Allow anonymous sign-ins".
+
+create extension if not exists pgcrypto;
+
+-- ============ TABELE ============
+
+create table if not exists rooms (
+  code        text primary key check (code ~ '^[A-Z0-9]{4}$'),
+  host_id     uuid not null default auth.uid(),
+  phase       text not null default 'lobby',
+  step        int  not null default 0,
+  ends_at     timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists players (
+  room       text not null references rooms(code) on delete cascade,
+  id         uuid not null default auth.uid(),
+  answers    jsonb not null default '{}'::jsonb,
+  bids       jsonb not null default '{}'::jsonb,
+  group_no   int,
+  joined_at  timestamptz not null default now(),
+  primary key (room, id)
+);
+
+create table if not exists problems (
+  id          uuid primary key default gen_random_uuid(),
+  room        text not null references rooms(code) on delete cascade,
+  author      uuid not null default auth.uid(),
+  cat         text not null,
+  body        text not null check (char_length(body) between 3 and 220),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists problem_votes (
+  problem_id  uuid not null references problems(id) on delete cascade,
+  room        text not null references rooms(code) on delete cascade,
+  voter       uuid not null default auth.uid(),
+  primary key (problem_id, voter)
+);
+
+create table if not exists ideas (
+  id          uuid primary key default gen_random_uuid(),
+  room        text not null references rooms(code) on delete cascade,
+  author      uuid not null default auth.uid(),
+  problem_id  uuid references problems(id) on delete set null,
+  body        text not null check (char_length(body) between 3 and 220),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists idea_votes (
+  idea_id  uuid not null references ideas(id) on delete cascade,
+  room     text not null references rooms(code) on delete cascade,
+  voter    uuid not null default auth.uid(),
+  primary key (idea_id, voter)
+);
+
+create table if not exists groups (
+  room      text not null references rooms(code) on delete cascade,
+  no        int  not null,
+  members   uuid[] not null,
+  ambition  int  not null default 1,
+  name      text,
+  seed      text,
+  info      jsonb not null default '{}'::jsonb,
+  primary key (room, no)
+);
+
+create table if not exists group_items (
+  id          uuid primary key default gen_random_uuid(),
+  room        text not null references rooms(code) on delete cascade,
+  group_no    int  not null,
+  kind        text not null check (kind in ('idea', 'name')),
+  author      uuid not null default auth.uid(),
+  body        text not null check (char_length(body) between 1 and 160),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists group_votes (
+  item_id   uuid not null references group_items(id) on delete cascade,
+  room      text not null references rooms(code) on delete cascade,
+  group_no  int  not null,
+  voter     uuid not null default auth.uid(),
+  primary key (item_id, voter)
+);
+
+create index if not exists problems_room on problems(room);
+create index if not exists ideas_room on ideas(room);
+create index if not exists pv_room on problem_votes(room);
+create index if not exists iv_room on idea_votes(room);
+create index if not exists gi_room on group_items(room, group_no);
+create index if not exists gv_room on group_votes(room, group_no);
+
+-- ============ POMOŽNE FUNKCIJE ============
+
+create or replace function is_host(r text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from rooms where code = r and host_id = auth.uid());
+$$;
+
+create or replace function is_member(r text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from players where room = r and id = auth.uid());
+$$;
+
+create or replace function my_group(r text) returns int
+language sql stable security definer set search_path = public as $$
+  select group_no from players where room = r and id = auth.uid();
+$$;
+
+-- Igralec ne more sam spremeniti svoje skupine.
+create or replace function guard_group_no() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.group_no is distinct from old.group_no and not is_host(new.room) then
+    raise exception 'group_no lahko nastavi samo gostitelj';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists players_guard on players;
+create trigger players_guard before update on players
+  for each row execute function guard_group_no();
+
+-- Največ 5 glasov za ideje na osebo.
+create or replace function guard_idea_votes() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from idea_votes where room = new.room and voter = new.voter) >= 5 then
+    raise exception 'največ 5 glasov';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists idea_votes_guard on idea_votes;
+create trigger idea_votes_guard before insert on idea_votes
+  for each row execute function guard_idea_votes();
+
+-- ============ RLS ============
+
+alter table rooms enable row level security;
+alter table players enable row level security;
+alter table problems enable row level security;
+alter table problem_votes enable row level security;
+alter table ideas enable row level security;
+alter table idea_votes enable row level security;
+alter table groups enable row level security;
+alter table group_items enable row level security;
+alter table group_votes enable row level security;
+
+-- rooms
+drop policy if exists rooms_read on rooms;
+create policy rooms_read on rooms for select to authenticated using (true);
+drop policy if exists rooms_insert on rooms;
+create policy rooms_insert on rooms for insert to authenticated with check (host_id = auth.uid());
+drop policy if exists rooms_update on rooms;
+create policy rooms_update on rooms for update to authenticated using (host_id = auth.uid());
+
+-- players: vidiš samo sebe, gostitelj vidi vse
+drop policy if exists players_read on players;
+create policy players_read on players for select to authenticated
+  using (id = auth.uid() or is_host(room));
+drop policy if exists players_insert on players;
+create policy players_insert on players for insert to authenticated
+  with check (id = auth.uid() and group_no is null);
+drop policy if exists players_update on players;
+create policy players_update on players for update to authenticated
+  using (id = auth.uid() or is_host(room));
+
+-- problems in ideas: berejo vsi v sobi, pišeš samo kot ti
+drop policy if exists problems_read on problems;
+create policy problems_read on problems for select to authenticated
+  using (is_member(room) or is_host(room));
+drop policy if exists problems_insert on problems;
+create policy problems_insert on problems for insert to authenticated
+  with check (author = auth.uid() and is_member(room));
+
+drop policy if exists ideas_read on ideas;
+create policy ideas_read on ideas for select to authenticated
+  using (is_member(room) or is_host(room));
+drop policy if exists ideas_insert on ideas;
+create policy ideas_insert on ideas for insert to authenticated
+  with check (author = auth.uid() and is_member(room));
+
+-- glasovi: vidiš svoje, gostitelj vidi vse
+drop policy if exists pv_read on problem_votes;
+create policy pv_read on problem_votes for select to authenticated
+  using (voter = auth.uid() or is_host(room));
+drop policy if exists pv_insert on problem_votes;
+create policy pv_insert on problem_votes for insert to authenticated
+  with check (voter = auth.uid() and is_member(room));
+
+drop policy if exists iv_read on idea_votes;
+create policy iv_read on idea_votes for select to authenticated
+  using (voter = auth.uid() or is_host(room));
+drop policy if exists iv_insert on idea_votes;
+create policy iv_insert on idea_votes for insert to authenticated
+  with check (voter = auth.uid() and is_member(room));
+drop policy if exists iv_delete on idea_votes;
+create policy iv_delete on idea_votes for delete to authenticated
+  using (voter = auth.uid());
+
+-- skupine: član vidi samo svojo, gostitelj vse
+drop policy if exists groups_read on groups;
+create policy groups_read on groups for select to authenticated
+  using (is_host(room) or no = my_group(room));
+drop policy if exists groups_write on groups;
+create policy groups_write on groups for all to authenticated
+  using (is_host(room)) with check (is_host(room));
+
+drop policy if exists gi_read on group_items;
+create policy gi_read on group_items for select to authenticated
+  using (is_host(room) or group_no = my_group(room));
+drop policy if exists gi_insert on group_items;
+create policy gi_insert on group_items for insert to authenticated
+  with check (author = auth.uid() and group_no = my_group(room));
+
+drop policy if exists gv_read on group_votes;
+create policy gv_read on group_votes for select to authenticated
+  using (is_host(room) or group_no = my_group(room));
+drop policy if exists gv_insert on group_votes;
+create policy gv_insert on group_votes for insert to authenticated
+  with check (
+    voter = auth.uid()
+    and group_no = my_group(room)
+    and exists (select 1 from group_items i where i.id = item_id and i.group_no = group_votes.group_no and i.room = group_votes.room)
+  );
+drop policy if exists gv_delete on group_votes;
+create policy gv_delete on group_votes for delete to authenticated
+  using (voter = auth.uid());
+
+-- ============ REALTIME ============
+-- Telefoni poslušajo spremembe sobe (faza, korak, časovnik) in svoje vrstice.
+do $$
+begin
+  begin alter publication supabase_realtime add table rooms; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table players; exception when duplicate_object then null; end;
+end $$;
