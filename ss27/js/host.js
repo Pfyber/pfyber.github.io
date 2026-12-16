@@ -1,10 +1,10 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=2';
-import { matchGroups, shortlistFor } from './match.js?v=2';
+import { createApi } from './api.js?v=3';
+import { matchGroups, shortlistFor } from './match.js?v=3';
 import {
   SCENES, sceneById, PROMPTS, promptById, promptColor, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
   BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=2';
+} from './content.js?v=3';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
@@ -304,14 +304,14 @@ function vScenes() {
   const max = Math.max(1, ...Object.values(cnt));
   const top = SCENES.slice().sort((a, b) => cnt[b.id] - cnt[a.id])[0];
   return `${head()}
-  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1>V katerih scenah živi ta razred?</h1><div class="muted" style="font-size:20px">Izberi do 3. Tudi gaming, TikTok in avti štejejo. Še posebej oni.</div></div>
+  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1>V katerih scenah živi ta razred?</h1><div class="muted" style="font-size:20px">Izberi do 3. Knjige, gore, gaming, avti … vse šteje.</div></div>
     <div class="row" style="gap:10px;flex-shrink:0">${stat('IZBRALO', `${done}/${players.length}`)}${timerStat()}</div></section>
-  <section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+  <section style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
     ${SCENES.map((s) => {
       const n = cnt[s.id], hot = n === max && n > 0;
-      return `<div class="box" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;${hot ? 'border-color:var(--lime)' : ''}">
-        <div class="between"><div style="font-size:19px;font-weight:500">${esc(s.label)}</div><div class="cond" style="font-weight:800;font-size:28px;line-height:1;${hot ? 'color:var(--lime)' : n ? '' : 'color:var(--line)'}">${n}</div></div>
-        <div class="thin"><div style="width:${Math.round(n / max * 100)}%;${hot ? '' : 'background:var(--text)'}"></div></div></div>`;
+      return `<div class="box" style="padding:8px 10px;display:flex;flex-direction:column;gap:6px;${hot ? 'border-color:var(--lime)' : ''}">
+        <div class="between" style="align-items:center"><div style="font-size:15px;font-weight:500;line-height:1.15">${esc(s.label)}</div><div class="cond" style="font-weight:800;font-size:24px;line-height:1;${hot ? 'color:var(--lime)' : n ? '' : 'color:var(--line)'}">${n}</div></div>
+        <div class="thin" style="height:4px"><div style="width:${Math.round(n / max * 100)}%;${hot ? '' : 'background:var(--text)'}"></div></div></div>`;
     }).join('')}
   </section>
   ${foot(done && cnt[top.id] ? `NAJMOČNEJŠA SCENA: ${esc(top.label.toUpperCase())}` : 'IZBIRAJ NA TELEFONU.', 'NA LOV')}`;

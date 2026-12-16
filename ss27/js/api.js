@@ -1,7 +1,7 @@
 // Podatkovni sloj. Isti vmesnik za Supabase (live) in brskalnik (demo).
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=2';
-import { QUESTIONS, SCENES, PROMPTS, CARDS, INVEST_TOTAL, INVEST_STEP, hashIdx } from './content.js?v=2';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=3';
+import { QUESTIONS, SCENES, PROMPTS, CARDS, INVEST_TOTAL, INVEST_STEP, hashIdx } from './content.js?v=3';
 
 const uuid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -274,7 +274,7 @@ function botStep(db, code) {
     const ideas = db.ideas.filter((i) => i.room === code);
     if (room.phase === 'scenes') {
       if (!b.scenes.length && chance(0.4)) {
-        const fav = ['gaming', 'sport', 'cars', 'music', 'food', 'tech', 'social'];
+        const fav = ['gaming', 'sport', 'cars', 'music', 'food', 'tech', 'social', 'books', 'nature', 'mountains'];
         b.scenes = [...new Set([pick(fav), pick(fav), pick(SCENES).id])].slice(0, 3);
       }
     } else if (room.phase === 'pains') {
