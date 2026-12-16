@@ -1,7 +1,7 @@
 // Podatkovni sloj. Isti vmesnik za Supabase (live) in brskalnik (demo).
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=3';
-import { QUESTIONS, SCENES, PROMPTS, CARDS, INVEST_TOTAL, INVEST_STEP, hashIdx } from './content.js?v=3';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=4';
+import { QUESTIONS, SCENES, PROMPTS, CARDS, INVEST_TOTAL, INVEST_STEP, hashIdx } from './content.js?v=4';
 
 const uuid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

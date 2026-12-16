@@ -1,10 +1,10 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=3';
-import { matchGroups, shortlistFor } from './match.js?v=3';
+import { createApi } from './api.js?v=4';
+import { matchGroups, shortlistFor } from './match.js?v=4';
 import {
   SCENES, sceneById, PROMPTS, promptById, promptColor, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
   BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=3';
+} from './content.js?v=4';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
@@ -257,7 +257,7 @@ function tick() {
 }
 
 function joinUrl() {
-  const base = location.href.split('?')[0].replace(/host\.html$/, '');
+  const base = location.href.split('?')[0].replace(/host(\.html)?$/, '');
   return base + '?r=' + H.code + (H.api.mode === 'demo' && location.search.includes('demo') ? '&demo' : '');
 }
 function drawQR() {
