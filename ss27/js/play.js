@@ -1,9 +1,9 @@
 // Telefon (kontroler)
-import { createApi } from './api.js?v=4';
+import { createApi } from './api.js?v=6';
 import {
   SCENES, sceneById, PROMPTS, promptById, promptColor, QUESTIONS, CARDS, DURATION, AMBITION_LABEL, TITLE_YEAR, TAGLINE,
-  INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, season, esc, short, fmtTime, levelIndex, hashIdx,
-} from './content.js?v=4';
+  INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, LEVEL_COLORS, season, esc, short, fmtTime, levelIndex, hashIdx,
+} from './content.js?v=6';
 
 const app = document.getElementById('app');
 const S = {
@@ -23,10 +23,9 @@ const uid = () => S.api.uid;
 
 function header(sub = '') {
   const r = S.room;
-  return `<div class="head">
-    <div class="between"><div class="label">${levelIndex(r.phase)} / 8 · ${LEVEL_NAME[r.phase] || ''}${sub ? ' · ' + sub : ''}</div><div class="timer" id="tm"></div></div>
-    <div class="timerbar"><div id="tb" style="width:0%"></div></div>
-  </div>`;
+  const n = levelIndex(r.phase);
+  return `<div class="ticket"><span class="tn">${String(n).padStart(2, '0')}</span><span class="tt">${LEVEL_NAME[r.phase] || ''}${sub ? ' · ' + sub : ''}</span><span class="timer" id="tm"></span></div>
+    <div class="timerbar"><div id="tb" style="width:0%"></div></div>`;
 }
 function totalFor(r) {
   if (r.phase === 'worst') return [DURATION.worst_write, DURATION.worst_vote, 60, DURATION.worst_flip][r.step] || 60;
@@ -48,7 +47,7 @@ setInterval(() => {
 // ------------------------------------------------------------ boot
 async function boot() {
   try { S.api = await createApi(); } catch (e) {
-    html(`<div class="phone"><div class="wordmark">STARTUP SIMULATOR <span class="lime">${TITLE_YEAR}</span></div><p class="err">${esc(e.message)}</p></div>`);
+    html(`<div class="phone"><div class="wordmark">STARTUP SIMULATOR <span class="acc">${TITLE_YEAR}</span></div><p class="err">${esc(e.message)}</p></div>`);
     return;
   }
   if (S.code) {
@@ -63,13 +62,13 @@ function joinScreen(error = '') {
   html(`<div class="phone">
     <div class="head" style="border-bottom:1px solid var(--line);padding-bottom:16px;gap:4px">
       <div class="label">SEZONA ${season()}${S.api?.mode === 'demo' ? ' · DEMO' : ''}</div>
-      <div class="wordmark">STARTUP SIMULATOR <span class="lime">${TITLE_YEAR}</span></div>
+      <div class="wordmark">STARTUP SIMULATOR <span class="acc">${TITLE_YEAR}</span></div>
     </div>
     <div class="head"><label class="label" for="code">KODA SOBE</label>
       <input id="code" class="code-input" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(S.code)}"></div>
     ${error ? `<div class="err">${esc(error)}</div>` : ''}
     <div class="box rules">
-      <div class="label lime">PRAVILA IGRE</div>
+      <div class="label acc">PRAVILA IGRE</div>
       <div class="r"><span class="label">01</span><span>Vse je anonimno. Brez imena, brez vzdevka.</span></div>
       <div class="r"><span class="label">02</span><span>Butaste ideje so dovoljene. Celo zaželene.</span></div>
       <div class="r"><span class="label">03</span><span>Na koncu dobiš številko in poiščeš svojo ekipo.</span></div>
@@ -120,6 +119,7 @@ function route() {
   clearInterval(S.poll);
   S.poll = null;
   document.body.classList.remove('reveal-phone');
+  document.body.style.setProperty('--acc', LEVEL_COLORS[levelIndex(r.phase)]);
   const fn = key.startsWith('reveal') ? revealScreen : key === 'nogroup' ? noGroup : SCREENS()[r.phase] || lobby;
   S.screen = fn() || {};
   if (S.screen.refresh) {
@@ -133,7 +133,7 @@ const isRevealed = () => S.room && S.me?.group_no && (S.room.phase === 'done' ||
 
 function waitScreen(title, sub) {
   html(`<div class="phone">${header()}<div class="center">
-    <div class="cond pulse" style="font-size:60px;font-weight:800;line-height:1">${title}</div>
+    <div class="cond pulse acc" style="font-size:60px;font-weight:800;line-height:1">${title}</div>
     <div class="muted" style="font-size:18px">${sub}</div></div></div>`);
 }
 
@@ -142,10 +142,10 @@ function lobby() {
   html(`<div class="phone">
     <div class="head" style="border-bottom:1px solid var(--line);padding-bottom:16px;gap:4px">
       <div class="label">SOBA ${esc(S.code)}</div>
-      <div class="wordmark">STARTUP SIMULATOR <span class="lime">${TITLE_YEAR}</span></div>
+      <div class="wordmark">STARTUP SIMULATOR <span class="acc">${TITLE_YEAR}</span></div>
     </div>
     <div class="center">
-      <div class="cond lime" style="font-size:72px;font-weight:800;line-height:1">SI NOTRI</div>
+      <div class="cond acc" style="font-size:72px;font-weight:800;line-height:1">SI NOTRI</div>
       <div style="font-size:20px;line-height:1.35;max-width:320px">${esc(TAGLINE)}</div>
       <div class="label pulse">ČAKAMO OSTALE</div>
     </div>
@@ -158,19 +158,19 @@ function scenes() {
   let mine = [...(S.me?.scenes || [])];
   html(`<div class="phone">
     ${header()}
-    <div><h1>V kateri sceni živiš?</h1><div class="muted" style="font-size:15px;margin-top:4px">Izberi do 3 stvari, ki te zares zanimajo. Tudi če niso »resne«.</div></div>
+    <div><h1>V kateri sceni živiš?</h1><div class="muted" style="font-size:15px;margin-top:4px">Izberi vsaj 3 stvari, ki te zares zanimajo. Lahko tudi več. Tudi če niso »resne«.</div></div>
     <div class="scenes" id="grid"></div>
     <div class="bottom"><div class="label" id="st"></div></div>
   </div>`);
   const draw = () => {
-    $('#grid').innerHTML = SCENES.map((s) => `<button class="${mine.includes(s.id) ? 'on' : ''}" data-s="${s.id}" ${!mine.includes(s.id) && mine.length >= 3 ? 'disabled' : ''}>${esc(s.label)}</button>`).join('');
-    $('#st').innerHTML = mine.length ? `IZBRANO ${mine.length} / 3 · SHRANJENO` : 'IZBERI VSAJ ENO';
+    $('#grid').innerHTML = SCENES.map((s) => `<button class="${mine.includes(s.id) ? 'on' : ''}" data-s="${s.id}" >${esc(s.label)}</button>`).join('');
+    $('#st').innerHTML = mine.length >= 3 ? `<span class="acc">IZBRANO ${mine.length} · SHRANJENO</span>` : `IZBERI ŠE ${3 - mine.length}`;
   };
   $('#grid').onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const s = b.dataset.s;
-    mine = mine.includes(s) ? mine.filter((x) => x !== s) : [...mine, s].slice(0, 3);
+    mine = mine.includes(s) ? mine.filter((x) => x !== s) : [...mine, s];
     buzz(15);
     draw();
     await S.api.saveMe(S.code, { scenes: mine });
@@ -248,6 +248,13 @@ function pains() {
 }
 
 // ------------------------------------------------------------ 3 najslabša ideja
+// Seznam »tvoje oddaje«, da vsak ve, kaj je že poslal in iz česa je nastalo.
+function mineList(title, rows) {
+  if (!rows.length) return '';
+  return `<div class="mine"><div class="label">${title} · ${rows.length}</div>${rows.map((r) => `<div class="mine-row">${r.ctx ? `<div class="mine-ctx">${r.ctx}</div>` : ''}<div class="mine-body">${esc(r.body)}</div></div>`).join('')}</div>`;
+}
+const flash = (el, msg) => { el.textContent = msg; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); };
+
 function worst() {
   const r = S.room;
   const hot = r.data?.hot || [];
@@ -255,16 +262,20 @@ function worst() {
     const p = hot.length ? hot[hashIdx(uid(), hot.length)] : null;
     html(`<div class="phone">
       ${header('PIŠI')}
-      <div class="label orange">TVOJ PROBLEM</div>
-      <div class="box" style="padding:14px;font-size:19px;line-height:1.3;font-weight:500">${esc(p?.body || 'Izberi katerikoli problem z zidu.')}</div>
-      <h1 style="font-size:30px">Napiši NAJSLABŠO možno aplikacijo za to.</h1>
+      <div class="label">TVOJ PROBLEM</div>
+      <div class="quote">${esc(p?.body || 'Izberi katerikoli problem z zidu.')}</div>
+      <h1 style="font-size:30px">Napiši NAJSLABŠO možno aplikacijo za ta problem.</h1>
       <div class="muted" style="font-size:15px">Čim bolj neuporabno, nadležno, nevarno za živce. Bolj butasto = bolje.</div>
       <label class="sr" for="wb">Najslabša ideja</label>
       <textarea id="wb" class="field" maxlength="200" placeholder="Npr. app, ki te vsakih 5 minut zbudi, da preveri, ali spiš."></textarea>
       <button class="btn" id="send">ODDAJ GROZOTO</button>
-      <div class="foot bottom" id="st"></div>
+      <div class="label acc" id="ok"></div>
+      <div id="mine"></div>
     </div>`);
-    let n = 0;
+    const drawMine = async () => {
+      const ideas = (await S.api.ideas(S.code)).filter((i) => i.author === uid() && i.kind === 'worst');
+      $('#mine').innerHTML = mineList('TVOJE GROZOTE', ideas.map((i) => ({ body: i.body, ctx: 'ZA PROBLEM: ' + esc(short(i.meta?.problem || '', 60)) })));
+    };
     $('#send').onclick = async () => {
       const body = $('#wb').value.trim();
       if (body.length < 3) return;
@@ -272,17 +283,18 @@ function worst() {
       await S.api.addIdea(S.code, body, p?.id, 'worst', null, { problem: p?.body || '' }).catch((e) => alert(e.message));
       $('#wb').value = '';
       $('#send').disabled = false;
-      n++;
       buzz();
-      $('#st').textContent = `ODDANO: ${n}. LAHKO NAPIŠEŠ ŠE ENO.`;
+      flash($('#ok'), '✓ ODDANO. LAHKO NAPIŠEŠ ŠE ENO.');
+      drawMine();
     };
+    drawMine();
     return;
   }
   if (r.step === 1) {
     html(`<div class="phone">
       ${header('GLASUJ')}
       <h1>Katera je najbolj smešna?</h1>
-      <div class="between"><div class="muted" style="font-size:15px">Imaš 3 glasove. Svoje ne moreš.</div><div class="label lime" id="left"></div></div>
+      <div class="between"><div class="muted" style="font-size:15px">Imaš 3 glasove. Svojih ne vidiš.</div><div class="label acc" id="left"></div></div>
       <div class="list" id="list"></div>
     </div>`);
     const scr = {
@@ -292,7 +304,7 @@ function worst() {
         const left = 3 - mine.size;
         $('#left').textContent = `ŠE ${left} / 3`;
         const list = ideas.filter((i) => i.kind === 'worst' && i.author !== uid());
-        $('#list').innerHTML = list.length ? list.map((i) => `<button class="pick ${mine.has(i.id) ? 'on' : ''}" data-id="${i.id}" ${!mine.has(i.id) && left <= 0 ? 'disabled' : ''}><span class="bx"></span><span class="t">${esc(i.body)}</span></button>`).join('') : '<div class="muted">Še ni grozot.</div>';
+        $('#list').innerHTML = list.length ? list.map((i) => `<button class="pick ${mine.has(i.id) ? 'on' : ''}" data-id="${i.id}" ${!mine.has(i.id) && left <= 0 ? 'disabled' : ''}><span class="bx"></span><span class="t">${esc(i.body)}<span class="pick-ctx">ZA: ${esc(short(i.meta?.problem || '', 50))}</span></span></button>`).join('') : '<div class="muted">Še ni grozot.</div>';
         $('#list').onclick = async (e) => {
           const b = e.target.closest('.pick');
           if (!b || b.disabled) return;
@@ -307,38 +319,50 @@ function worst() {
     return scr;
   }
   if (r.step === 2) return waitScreen('GLEJ<br>PROJEKTOR', 'Razglašamo najbolj grozne ideje.');
-  // step 3: obrni
+
+  // step 3: obrni. Vsak dobi tujo grozoto; po oddaji samodejno naslednjo, ki je še ni obrnil.
   html(`<div class="phone">
     ${header('OBRNI')}
-    <div class="label orange">TA IDEJA JE GROZNA</div>
-    <div class="box" style="padding:14px;display:flex;flex-direction:column;gap:8px"><div style="font-size:19px;line-height:1.3;font-weight:500" id="wtxt">…</div><div class="label" id="wprob"></div></div>
-    <button class="linkbtn" id="other" style="align-self:flex-end">DRUGA GROZOTA ↻</button>
-    <h1 style="font-size:30px">Kaj je v njej skrito dobrega? Obrni jo v resno aplikacijo.</h1>
+    <div class="between"><div class="label">GROZOTA, KI JO OBRAČAŠ</div><button class="linkbtn" id="other">PRESKOČI ↻</button></div>
+    <div class="quote strike-wrap"><div id="wtxt">…</div><div class="label" id="wprob" style="margin-top:6px"></div></div>
+    <h1 style="font-size:28px">Kaj je v njej skrito dobrega? Obrni jo v resno aplikacijo.</h1>
     <label class="sr" for="fb">Obrnjena ideja</label>
     <textarea id="fb" class="field" maxlength="200" placeholder="Aplikacija, ki …"></textarea>
-    <button class="btn" id="send">ODDAJ IDEJO</button>
-    <div class="foot bottom" id="st"></div>
+    <button class="btn" id="send">ODDAJ OBRAT</button>
+    <div class="label acc" id="ok"></div>
+    <div id="mine"></div>
   </div>`);
-  let cur = null, n = 0;
-  const pickOne = async () => {
-    const ideas = (await S.api.ideas(S.code)).filter((i) => i.kind === 'worst' && i.author !== uid()).sort((a, b) => a.id.localeCompare(b.id));
-    if (!ideas.length) { $('#wtxt').textContent = 'Ni grozot. Napiši svojo idejo.'; return; }
-    cur = ideas[(hashIdx(uid(), ideas.length) + S.flipOffset) % ideas.length];
-    $('#wtxt').textContent = cur.body;
-    $('#wprob').textContent = cur.meta?.problem ? 'PROBLEM: ' + short(cur.meta.problem, 70).toUpperCase() : '';
+  let cur = null;
+  let pool = [];
+  const pickOne = async (advance = false) => {
+    const all = await S.api.ideas(S.code);
+    const flipped = new Set(all.filter((i) => i.kind === 'flip' && i.author === uid()).map((i) => i.parent));
+    pool = all.filter((i) => i.kind === 'worst' && i.author !== uid()).sort((a, b) => a.id.localeCompare(b.id));
+    const open = pool.filter((w) => !flipped.has(w.id));
+    const list = open.length ? open : pool;
+    if (!list.length) { cur = null; $('#wtxt').textContent = 'Ni tujih grozot. Napiši svojo idejo.'; $('#wprob').textContent = ''; }
+    else {
+      if (advance) S.flipOffset++;
+      cur = list[(hashIdx(uid(), list.length) + S.flipOffset) % list.length];
+      $('#wtxt').textContent = cur.body;
+      $('#wprob').textContent = cur.meta?.problem ? 'PROBLEM: ' + short(cur.meta.problem, 70) : '';
+    }
+    const mine = all.filter((i) => i.kind === 'flip' && i.author === uid());
+    $('#mine').innerHTML = mineList('TVOJI OBRATI', mine.map((i) => ({ body: i.body, ctx: '<s>' + esc(short(i.meta?.worst || '', 60)) + '</s>' })));
   };
-  $('#other').onclick = () => { S.flipOffset++; pickOne(); };
+  $('#other').onclick = () => pickOne(true);
   pickOne();
   $('#send').onclick = async () => {
     const body = $('#fb').value.trim();
     if (body.length < 3) return;
     $('#send').disabled = true;
-    await S.api.addIdea(S.code, body, cur?.problem_id, 'flip', cur?.id || null, { worst: cur?.body || '', problem: cur?.meta?.problem || '' }).catch((e) => alert(e.message));
+    const from = cur;
+    await S.api.addIdea(S.code, body, from?.problem_id, 'flip', from?.id || null, { worst: from?.body || '', problem: from?.meta?.problem || '' }).catch((e) => alert(e.message));
     $('#fb').value = '';
     $('#send').disabled = false;
-    n++;
     buzz();
-    $('#st').textContent = `ODDANO: ${n}. LAHKO OBRNEŠ ŠE KAKŠNO.`;
+    flash($('#ok'), from ? `✓ OBRNIL SI »${short(from.body, 40)}«. TU JE NASLEDNJA.` : '✓ ODDANO.');
+    pickOne();
   };
 }
 
@@ -346,31 +370,37 @@ function worst() {
 function slot() {
   const s = S.room.data?.slot;
   if (!S.room.step || !s) return waitScreen('SLOT<br>MACHINE', 'Glej projektor. Mojster bo zavrtel kolesa.');
+  const round = S.room.step;
   html(`<div class="phone">
-    ${header(`VRTLJAJ ${S.room.step} / 4`)}
+    ${header(`VRTLJAJ ${round} / 4`)}
     <div class="slotcard">
       <div><span class="label">PROBLEM</span><div>${esc(s.problem)}</div></div>
-      <div><span class="label">ZA SCENO</span><div class="lime">${esc(s.sceneLabel)}</div></div>
-      <div><span class="label">TWIST</span><div class="orange">${esc(s.twist)}</div></div>
+      <div><span class="label">ZA SCENO</span><div class="acc">${esc(s.sceneLabel)}</div></div>
+      <div><span class="label">TWIST</span><div class="twist">${esc(s.twist)}</div></div>
     </div>
     <h1 style="font-size:28px">Kakšna aplikacija bi to bila?</h1>
     <label class="sr" for="sb">Ideja</label>
     <textarea id="sb" class="field" maxlength="200" placeholder="Aplikacija, ki …"></textarea>
     <button class="btn" id="send">ODDAJ</button>
-    <div class="foot bottom" id="st">90 SEKUND. NE RAZMIŠLJAJ PREVEČ.</div>
+    <div class="label acc" id="ok">90 SEKUND. NE RAZMIŠLJAJ PREVEČ.</div>
+    <div id="mine"></div>
   </div>`);
-  let n = 0;
+  const drawMine = async () => {
+    const mine = (await S.api.ideas(S.code)).filter((i) => i.author === uid() && i.kind === 'slot');
+    $('#mine').innerHTML = mineList('TVOJE SLOT IDEJE', mine.slice().reverse().map((i) => ({ body: i.body, ctx: `VRTLJAJ ${i.meta?.round || '?'} · ${esc(i.meta?.sceneLabel || '')} · ${esc(i.meta?.twist || '')}` })));
+  };
   $('#send').onclick = async () => {
     const body = $('#sb').value.trim();
     if (body.length < 3) return;
     $('#send').disabled = true;
-    await S.api.addIdea(S.code, body, s.problemId, 'slot', null, { ...s, round: S.room.step }).catch((e) => alert(e.message));
+    await S.api.addIdea(S.code, body, s.problemId, 'slot', null, { ...s, round }).catch((e) => alert(e.message));
     $('#sb').value = '';
     $('#send').disabled = false;
-    n++;
     buzz();
-    $('#st').textContent = `ODDANO: ${n}. ČE IMAŠ ŠE ENO, DAJ.`;
+    flash($('#ok'), '✓ ODDANO. ČE IMAŠ ŠE ENO, DAJ.');
+    drawMine();
   };
+  drawMine();
 }
 
 // ------------------------------------------------------------ 5 shark tank
@@ -382,7 +412,7 @@ function shark() {
     ${header()}
     <div class="between" style="align-items:flex-end">
       <div><h1>Shark Tank</h1><div class="muted" style="font-size:15px;margin-top:4px">Imaš ${INVEST_TOTAL} €. Vloži v ideje, ki bi jih res uporabljal.</div></div>
-      <div class="left-box"><span class="label lime" style="font-size:11px">OSTANE</span><b id="left"></b></div>
+      <div class="left-box"><span class="label acc" style="font-size:11px">OSTANE</span><b id="left"></b></div>
     </div>
     <div class="list" id="rows" style="gap:6px"></div>
     <div class="foot bottom">SVOJIH IDEJ NE MOREŠ. KAMOR VLOŽIŠ, TJA TE VLEČE PRI UJEMANJU.</div>
@@ -392,8 +422,9 @@ function shark() {
     $('#left').textContent = (INVEST_TOTAL - used()) + ' €';
     $('#rows').innerHTML = list.length ? list.map((i) => {
       const v = invest[i.id] || 0;
-      const tag = i.kind === 'flip' ? 'OBRNJENA GROZOTA' : i.kind === 'slot' ? 'SLOT · ' + esc((i.meta?.twist || '').toUpperCase()) : 'IDEJA';
-      return `<div class="inv ${v ? 'on' : ''}"><div class="t"><div class="label" style="font-size:10px">${tag}</div><div>${esc(i.body)}</div></div>
+      const ctx = i.kind === 'flip' ? `IZ GROZOTE: <s>${esc(short(i.meta?.worst || '', 50))}</s>`
+        : i.kind === 'slot' ? `SLOT: ${esc(short(i.meta?.problem || '', 34))} · ${esc(i.meta?.sceneLabel || '')} · ${esc(i.meta?.twist || '')}` : 'IDEJA';
+      return `<div class="inv ${v ? 'on' : ''}"><div class="t"><div>${esc(i.body)}</div><div class="pick-ctx">${ctx}</div></div>
         <div class="ctl"><button data-id="${i.id}" data-d="${INVEST_STEP}" aria-label="Vloži več">+</button><div class="v">${v ? v + ' €' : '–'}</div><button data-id="${i.id}" data-d="-${INVEST_STEP}" aria-label="Vloži manj">−</button></div></div>`;
     }).join('') : '<div class="muted">Ni še idej.</div>';
   };
@@ -462,7 +493,7 @@ function vibe() {
 function forging() {
   html(`<div class="phone"><div class="center">
     <div class="label">7 / 8 · KOVANJE</div>
-    <div class="cond pulse" style="font-size:64px;font-weight:800;line-height:1">KUJEMO<br>SKUPINE</div>
+    <div class="cond pulse acc" style="font-size:64px;font-weight:800;line-height:1">KUJEMO<br>SKUPINE</div>
     <div class="muted" style="font-size:18px">Scene, problemi, tvoje investicije in vibe. Brez vlog. Skupaj gredo ljudje, ki jih zanimajo iste stvari.</div>
   </div></div>`);
 }
@@ -493,15 +524,15 @@ function groupVote(kind) {
   html(`<div class="phone">
     ${header(cfg.sub)}
     ${cfg.top === 'chips'
-      ? `<div class="box" style="padding:12px;display:flex;flex-direction:column;gap:8px"><div class="between"><div class="label lime">ANONIMNA SKUPINA</div><div class="label" id="sz"></div></div><div class="chips" id="chips"></div></div>`
-      : `<div class="seedbox"><div class="label lime">VAŠE SEME</div><div style="font-size:16px;line-height:1.3;font-weight:500" id="seed">…</div></div>`}
+      ? `<div class="box" style="padding:12px;display:flex;flex-direction:column;gap:8px"><div class="between"><div class="label acc">ANONIMNA SKUPINA</div><div class="label" id="sz"></div></div><div class="chips" id="chips"></div></div>`
+      : `<div class="seedbox"><div class="label acc">VAŠE SEME</div><div style="font-size:16px;line-height:1.3;font-weight:500" id="seed">…</div></div>`}
     <div>${cfg.tag ? `<div class="label orange" style="margin-bottom:4px">${cfg.tag}</div>` : ''}<h1 style="font-size:${cfg.tag ? 28 : 32}px">${esc(cfg.title)}</h1><div class="muted" style="font-size:15px;margin-top:4px">${cfg.help}</div></div>
     <div class="row">
       <label class="sr" for="gi">Predlog</label>
       <input id="gi" class="field grow" style="height:48px" maxlength="${cfg.max}" placeholder="${esc(cfg.ph)}">
       <button class="btn small" id="send">VRZI</button>
     </div>
-    <div class="between" style="border-top:1px solid var(--line);padding-top:10px"><div class="label" id="cnt"></div><div class="label lime" id="left"></div></div>
+    <div class="between" style="border-top:1px solid var(--line);padding-top:10px"><div class="label" id="cnt"></div><div class="label acc" id="left"></div></div>
     <div class="${cfg.names ? 'names' : 'list'}" id="list"></div>
     <div class="foot bottom">NA PROJEKTORJU SE VIDI SAMO, KOLIKO STE NAPISALI.</div>
   </div>`);
@@ -558,7 +589,7 @@ function revealScreen() {
   if (!isRevealed()) {
     html(`<div class="phone"><div class="center">
       <div class="label">8 / 8 · RAZKRITJE</div>
-      <div class="cond pulse" style="font-size:64px;font-weight:800;line-height:1">GLEJ<br>PROJEKTOR</div>
+      <div class="cond pulse acc" style="font-size:64px;font-weight:800;line-height:1">GLEJ<br>PROJEKTOR</div>
       <div class="muted" style="font-size:18px">Številke se razkrivajo ena za drugo. Tvoja pride.</div>
     </div></div>`);
     return;
@@ -573,7 +604,7 @@ function revealScreen() {
       const others = Math.max(0, (g.members?.length || 3) - 1);
       const find = others === 1 ? 'še eno zeleno številko' : others === 2 ? 'še dve zeleni številki' : 'še tri zelene številke';
       const cv = g.canvas || {};
-      html(`<div class="phone" style="background:var(--lime);color:var(--bg)">
+      html(`<div class="phone" style="background:var(--acc);color:var(--bg)">
         <div class="between"><span class="label" style="color:var(--bg)">8 / 8 · RAZKRITJE</span><span class="label" style="color:var(--bg)">${g.members?.length || ''} ČLANI</span></div>
         <div class="center" style="gap:6px;flex:0">
           <div class="label" style="letter-spacing:.12em;color:var(--bg)">TVOJA SKUPINA</div>
@@ -582,7 +613,7 @@ function revealScreen() {
         </div>
         <p style="margin:0;text-align:center;font-size:18px;line-height:1.35;font-weight:500">Dvigni telefon nad glavo. Poišči ${find} ${g.no}.</p>
         <div style="background:var(--bg);color:var(--text);padding:14px;display:flex;flex-direction:column;gap:8px">
-          <div class="label lime" style="font-size:11px">VAŠE SEME</div>
+          <div class="label acc" style="font-size:11px">VAŠE SEME</div>
           <div style="font-size:17px;line-height:1.3">${esc(g.seed || 'Seme izberete skupaj.')}</div>
           ${CARDS.filter((c) => cv[c.id]).map((c) => `<div><span class="label" style="font-size:10px">${c.tag}</span><div style="font-size:15px;line-height:1.3">${esc(cv[c.id])}</div></div>`).join('')}
           ${g.ambition != null ? `<div class="label" style="font-size:11px;margin-top:4px">STOPNJA (VIDITE SAMO VI): ${AMBITION_LABEL[g.ambition] || ''}</div>` : ''}

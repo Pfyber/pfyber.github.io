@@ -2,7 +2,7 @@
 // Ambicija je trd filter: »varčni« in »full send« nikoli nista skupaj.
 // Brez vlog: skupaj gredo ljudje, ki jih zanimajo iste scene, isti problemi in iste ideje.
 
-import { sceneById, short } from './content.js?v=4';
+import { sceneById, short } from './content.js?v=6';
 
 const RHYTHM_CHIP = ['JUTRANJE PTICE', 'POPOLDANSKA EKIPA', 'NOČNE SOVE', 'RABITE BRCO'];
 

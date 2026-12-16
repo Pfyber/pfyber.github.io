@@ -28,7 +28,7 @@ export const DURATION = {
 
 // Nivoji (za trak na vrhu in lobby)
 export const LEVELS = [
-  { id: 'scenes', n: '01', t: 'SCENE', d: 'Kaj te zares zanima.' },
+  { id: 'scenes', n: '01', t: 'SCENE', d: 'Vsaj 3 stvari, ki te zanimajo.' },
   { id: 'pains', n: '02', t: 'LOV NA BOLEČINO', d: 'Kaj jezi tebe, domače, tvojo sceno.' },
   { id: 'worst', n: '03', t: 'NAJSLABŠA IDEJA', d: 'Grozna app. Potem jo obrneš.' },
   { id: 'slot', n: '04', t: 'SLOT MACHINE', d: 'Problem × scena × twist.' },
@@ -40,9 +40,11 @@ export const LEVELS = [
 export function levelIndex(phase) {
   return ({ lobby: 0, scenes: 1, pains: 2, worst: 3, slot: 4, shark: 5, vibe: 6, match: 7, g_seed: 7, g_canvas: 7, g_name: 7, reveal: 8, done: 8 })[phase] ?? 0;
 }
+// Vsak nivo ima svojo barvo (0 lobby … 8 razkritje)
+export const LEVEL_COLORS = ['#C6F432', '#6EA8FF', '#FF5A36', '#FF4FA3', '#FFD23F', '#2EE08A', '#B69CFF', '#3EE6E0', '#C6F432'];
 export const LEVEL_NAME = { scenes: 'SCENE', pains: 'LOV NA BOLEČINO', worst: 'NAJSLABŠA IDEJA', slot: 'SLOT MACHINE', shark: 'SHARK TANK', vibe: 'VIBE CHECK', match: 'KOVANJE', g_seed: 'SEME', g_canvas: 'STARTUP KARTICE', g_name: 'IME', reveal: 'RAZKRITJE', done: 'KONEC' };
 
-// Scene (strasti). Največ 3 na osebo.
+// Scene (strasti). Vsaj 3 na osebo, brez zgornje meje.
 export const SCENES = [
   { id: 'gaming', label: 'Gaming' },
   { id: 'sport', label: 'Šport in fitnes' },
