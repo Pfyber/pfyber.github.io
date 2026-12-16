@@ -231,6 +231,10 @@ drop policy if exists gv_delete on group_votes;
 create policy gv_delete on group_votes for delete to authenticated
   using (voter = auth.uid());
 
+-- ============ DOSTOP DO API ============
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on rooms, players, problems, problem_votes, ideas, idea_votes, groups, group_items, group_votes to authenticated;
+
 -- ============ REALTIME ============
 -- Telefoni poslušajo spremembe sobe (faza, korak, časovnik) in svoje vrstice.
 do $$
