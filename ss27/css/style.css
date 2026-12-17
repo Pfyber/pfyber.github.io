@@ -2,8 +2,8 @@
    Vsak nivo ima svojo barvo ozadja (--acc), vsebina je na belih karticah
    z debelo obrobo in trdo senco. Pisave so pribalžene (css/fonts, licenca OFL). */
 
-@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/lilita-one-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/lilita-one-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Disp'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-ext-900-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Disp'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-900-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: 'Rubik'; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: 'Rubik'; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: 'Rubik'; font-weight: 500; font-display: swap; src: url(fonts/rubik-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
@@ -26,7 +26,7 @@
   --acc: #C6F432;
   --acc-ink: #4C6B00;
   --lime: #C6F432;
-  --cond: 'Lilita One', 'Rubik', sans-serif;
+  --cond: 'Disp', 'Rubik', sans-serif;
   --mono: 'Rubik', sans-serif;
   --body: 'Rubik', sans-serif;
   --edge: 3px solid var(--ink);
@@ -50,7 +50,7 @@ input, textarea, select { font: inherit; color: var(--ink); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 .mono { font-family: var(--mono); font-weight: 700; letter-spacing: .04em; }
-.cond { font-family: var(--cond); font-weight: 400 !important; letter-spacing: .01em; }
+.cond { font-family: var(--cond); font-weight: 400 !important; letter-spacing: -.01em; }
 .muted { color: var(--muted); }
 .lime, .acc { color: var(--acc-ink); }
 .orange { color: #C2410C; }
@@ -196,7 +196,7 @@ body.host { overflow: hidden; height: 100vh; }
 .stage header { display: flex; justify-content: space-between; align-items: center; }
 .stage .wm { font-family: var(--cond); font-size: 30px; background: var(--ink); color: var(--paper); padding: 6px 16px 4px; border-radius: 12px; transform: rotate(-1.5deg); box-shadow: 4px 4px 0 rgba(26, 21, 48, .35); }
 .stage .wm .acc { color: var(--acc) !important; }
-.stage h1 { margin: 0; font-family: var(--cond); font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: .005em; }
+.stage h1 { margin: 0; font-family: var(--cond); font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -.015em; }
 .lvl { background: var(--paper); border: var(--edge); border-radius: 99px; box-shadow: 3px 3px 0 var(--ink); font-weight: 700; font-size: 13px; letter-spacing: .08em; padding: 6px 14px; text-transform: uppercase; }
 .phasebar { display: flex; gap: 5px; align-items: center; }
 .phasebar > div { width: 22px; height: 12px; border: 2px solid var(--ink); border-radius: 99px; }
@@ -245,6 +245,7 @@ table.sum td { background: var(--paper); padding: 8px 10px; vertical-align: midd
 table.sum td:first-child { border-left: var(--edge); border-radius: 12px 0 0 12px; }
 table.sum td:last-child { border-right: var(--edge); border-radius: 0 12px 12px 0; }
 table.sum th { font-size: 12px; color: var(--ink); text-align: left; padding: 0 10px; letter-spacing: .08em; }
+table.sum td.muted { opacity: 1; color: rgba(26, 21, 48, .7); }
 .stage .muted { color: var(--ink); opacity: .72; }
 .timerpill { flex-shrink: 0; background: var(--ink); color: var(--paper); border-radius: 20px; padding: 10px 20px 6px; display: flex; flex-direction: column; align-items: flex-end; transform: rotate(2deg); box-shadow: 5px 5px 0 rgba(26, 21, 48, .35); }
 .timerpill .label { color: var(--acc) !important; }

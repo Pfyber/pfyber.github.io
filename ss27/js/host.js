@@ -1,10 +1,10 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=7';
-import { matchGroups, shortlistFor } from './match.js?v=7';
+import { createApi } from './api.js?v=8';
+import { matchGroups, shortlistFor } from './match.js?v=8';
 import {
   SCENES, sceneById, PROMPTS, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
   BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, LEVEL_COLORS, LEVEL_INK, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=7';
+} from './content.js?v=8';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
@@ -350,7 +350,7 @@ function vWorst() {
   }
   if (s === 1) {
     return `${head('GLASUJ')}
-    <section class="between" style="align-items:flex-start;gap:32px"><div style="display:flex;flex-direction:column;gap:10px"><div class="label orange">GLASOVANJE</div><h1 style="font-size:64px">Katera je najbolj smešna?</h1><div class="muted" style="font-size:22px">${worst.length} grozot. Vsak ima 3 glasove.</div></div>${bigTimer()}</section>
+    <section class="between" style="align-items:flex-start;gap:32px"><div style="display:flex;flex-direction:column;gap:10px"><div class="label orange">GLASOVANJE</div><h1 style="font-size:64px">Katera je najbolj smešna?</h1><div class="muted" style="font-size:22px">${plSl(worst.length,'grozota','grozoti','grozote','grozot')}. Vsak ima 3 glasove.</div></div>${bigTimer()}</section>
     <section class="center"><div class="cond" style="font-weight:800;font-size:160px;line-height:1">${iv.length}</div><div class="label">ODDANIH GLASOV</div></section>
     ${foot('ZMAGOVALCE POKAŽEMO NA ODRU.', 'RAZGLASI')}`;
   }
@@ -407,7 +407,7 @@ function vShark() {
   const max = Math.max(1, ...ranked.map((r) => r.m));
   const pool = ideas.filter((i) => i.kind !== 'worst').length;
   return `${head()}
-  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:52px">Shark Tank</h1><div class="muted" style="font-size:20px">Vsak ima ${INVEST_TOTAL} €. Vloži v ideje, ki bi jih res uporabljal. ${pool} idej na trgu.</div></div>
+  <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:52px">Shark Tank</h1><div class="muted" style="font-size:20px">Vsak ima ${INVEST_TOTAL} €. Vloži v ideje, ki bi jih res uporabljal. ${plSl(pool,'ideja','ideji','ideje','idej')} na trgu.</div></div>
     <div class="row" style="gap:10px;flex-shrink:0">${stat('VLAGATELJEV', `${investors}/${players.length}`)}${stat('VLOŽENO', total.toLocaleString('sl-SI') + ' €')}${timerStat()}</div></section>
   <section style="display:flex;flex-direction:column;gap:7px">
     ${ranked.length ? ranked.map((r, i) => `<div class="box" style="padding:8px 14px;display:flex;gap:14px;align-items:center;${i === 0 ? '--hot:1;background:var(--bg);color:var(--paper)' : ''}">
@@ -461,7 +461,7 @@ function vMatch() {
   }
   const s3 = groups.filter((g) => g.members.length === 3).length, s4 = groups.filter((g) => g.members.length === 4).length;
   return `${head()}
-  <section style="display:flex;flex-direction:column;gap:10px"><div class="label acc">SKOVANO</div><h1 style="font-size:64px">${groups.length} anonimnih ekip.</h1>
+  <section style="display:flex;flex-direction:column;gap:10px"><div class="label acc">SKOVANO</div><h1 style="font-size:64px">${plSl(groups.length,'anonimna ekipa','anonimni ekipi','anonimne ekipe','anonimnih ekip')}.</h1>
     <div class="muted" style="font-size:22px">${nPlayers()} ljudi · ${s3} × 3${s4 ? ` · ${s4} × 4` : ''}. Vsaka ekipa ima na telefonu ideje, v katere so člani vložili.</div></section>
   <section class="grid4">${groups.map((g, i) => `<div class="pcard" style="animation-delay:${i * 90}ms;animation-fill-mode:backwards"><div class="between"><span class="label">EKIPA ?</span><span class="row" style="gap:3px">${seats(g)}</span></div><div class="cond" style="font-weight:800;font-size:44px;line-height:1">${g.info?.match ?? '–'} %</div><div class="label" style="font-size:11px">${esc((g.info?.chips || [])[0] || 'UJEMANJE')}</div></div>`).join('')}</section>
   ${foot('NASLEDNJE: STARTUP V 12 MINUTAH.', 'ZAČNI')}`;
@@ -497,7 +497,7 @@ function vReveal() {
   const groups = H.d.groups || [];
   const k = H.room.step;
   if (k === 0) {
-    return `${head()}<div class="center" style="gap:20px"><div class="forge">RAZKRITJE</div><div class="muted" style="font-size:28px">${groups.length} ekip. Telefone v roke. Ko se prižge tvoja številka, poišči svoje.</div></div>
+    return `${head()}<div class="center" style="gap:20px"><div class="forge">RAZKRITJE</div><div class="muted" style="font-size:28px">${plSl(groups.length,'ekipa','ekipi','ekipe','ekip')}. Telefone v roke. Ko se prižge tvoja številka, poišči svoje.</div></div>
     ${foot('ŠTEVILKE GREDO PO VRSTI.', 'PRVA EKIPA')}`;
   }
   const g = groups.find((x) => x.no === k);
@@ -524,7 +524,7 @@ function vReveal() {
 function vDone() {
   const groups = H.d.groups || [];
   return `${head()}
-  <section class="between" style="align-items:flex-end"><h1 style="font-size:52px">${groups.length} ekip, ${groups.length} startupov.</h1><button class="btn ghost" data-csv style="height:44px;font-size:18px">PRENESI CSV</button></section>
+  <section class="between" style="align-items:flex-end"><h1 style="font-size:52px">${plSl(groups.length,'ekipa','ekipi','ekipe','ekip')}, ${plSl(groups.length,'startup','startupa','startupi','startupov')}.</h1><button class="btn ghost" data-csv style="height:44px;font-size:18px">PRENESI CSV</button></section>
   <section style="overflow:hidden"><table class="sum"><thead><tr><th>ŠT.</th><th>IME</th><th>SEME</th><th>ZA KOGA</th></tr></thead><tbody>
     ${groups.map((g) => `<tr><td class="cond acc" style="font-weight:800;font-size:26px">${g.no}</td><td class="cond" style="font-weight:700;font-size:20px">${esc(g.name || '')}</td><td style="font-size:15px">${esc(short(g.seed || '–', 80))}</td><td style="font-size:14px" class="muted">${esc(short(g.canvas?.who || '–', 50))}</td></tr>`).join('')}
   </tbody></table></section>
@@ -544,3 +544,5 @@ function csv() {
 }
 
 boot();
+
+function plSl(n,a,b,c,d){const m=n%100;return n+' '+(m===1?a:m===2?b:(m===3||m===4)?c:d);}
