@@ -1,10 +1,10 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=8';
-import { matchGroups, shortlistFor } from './match.js?v=8';
+import { createApi } from './api.js?v=9';
+import { matchGroups, shortlistFor } from './match.js?v=9';
 import {
   SCENES, sceneById, PROMPTS, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
   BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, LEVEL_COLORS, LEVEL_INK, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=8';
+} from './content.js?v=9';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
@@ -332,7 +332,7 @@ function vPains() {
     const hot = i < 3 && p.v > 0;
     return `<div class="pcard ${hot ? 'hot' : ''}" style="${fresh ? '' : 'animation:none'}"><div style="font-size:17px;line-height:1.3;font-weight:500">${esc(short(p.body, 110))}</div><div class="votes">+${p.v}</div></div>`;
   })}</section>` : `<div class="center" style="font-size:26px">Zid je prazen. Telefoni v roke.</div>`}
-  ${foot(`${nPlayers()} TELEFONOV · NAPIŠI, KAJ TE JEZI. POTEM »TUDI MENE« NA TUJIH.`, 'NAJSLABŠA IDEJA')}`;
+  ${foot(`${plSl(nPlayers(),'TELEFON','TELEFONA','TELEFONI','TELEFONOV')} · NAPIŠI, KAJ TE JEZI. POTEM »TUDI MENE« NA TUJIH.`, 'NAJSLABŠA IDEJA')}`;
 }
 
 // ---------- 3 najslabša ideja
@@ -462,7 +462,7 @@ function vMatch() {
   const s3 = groups.filter((g) => g.members.length === 3).length, s4 = groups.filter((g) => g.members.length === 4).length;
   return `${head()}
   <section style="display:flex;flex-direction:column;gap:10px"><div class="label acc">SKOVANO</div><h1 style="font-size:64px">${plSl(groups.length,'anonimna ekipa','anonimni ekipi','anonimne ekipe','anonimnih ekip')}.</h1>
-    <div class="muted" style="font-size:22px">${nPlayers()} ljudi · ${s3} × 3${s4 ? ` · ${s4} × 4` : ''}. Vsaka ekipa ima na telefonu ideje, v katere so člani vložili.</div></section>
+    <div class="muted" style="font-size:22px">${plSl(nPlayers(),'človek','človeka','ljudje','ljudi')} · ${s3} × 3${s4 ? ` · ${s4} × 4` : ''}. Vsaka ekipa ima na telefonu ideje, v katere so člani vložili.</div></section>
   <section class="grid4">${groups.map((g, i) => `<div class="pcard" style="animation-delay:${i * 90}ms;animation-fill-mode:backwards"><div class="between"><span class="label">EKIPA ?</span><span class="row" style="gap:3px">${seats(g)}</span></div><div class="cond" style="font-weight:800;font-size:44px;line-height:1">${g.info?.match ?? '–'} %</div><div class="label" style="font-size:11px">${esc((g.info?.chips || [])[0] || 'UJEMANJE')}</div></div>`).join('')}</section>
   ${foot('NASLEDNJE: STARTUP V 12 MINUTAH.', 'ZAČNI')}`;
 }
@@ -486,7 +486,7 @@ function vGroups() {
     const n = cnt(g.no), lead = n === max && n > 0;
     return `<div class="box" style="padding:14px;display:flex;flex-direction:column;gap:8px;${lead ? '--hot:1;background:var(--bg);color:var(--paper)' : ''}">
       <div class="between" style="align-items:center"><span class="label">EKIPA ?</span><span class="row" style="gap:3px">${seats(g)}</span></div>
-      <div class="row" style="align-items:baseline"><div class="cond" style="font-weight:800;font-size:52px;line-height:.9;${lead ? 'color:var(--acc)' : ''}">${n}</div><div class="label">PREDLOGOV · ${vcnt(g.no)} GLASOV</div></div>
+      <div class="row" style="align-items:baseline"><div class="cond" style="font-weight:800;font-size:52px;line-height:.9;${lead ? 'color:var(--acc)' : ''}">${n}</div><div class="label">${plSl(n,'PREDLOG','PREDLOGA','PREDLOGI','PREDLOGOV').replace(/^\d+ /,'')} · ${plSl(vcnt(g.no),'GLAS','GLASOVA','GLASOVI','GLASOV')}</div></div>
       <div class="thin"><div style="width:${Math.round(n / max * 100)}%;${lead ? '' : 'background:var(--text)'}"></div></div></div>`;
   }).join('')}</section>
   ${foot('VSE SE DOGAJA ANONIMNO NA TELEFONIH.', ph === 'g_name' ? 'RAZKRITJE' : 'NAPREJ')}`;
@@ -505,7 +505,7 @@ function vReveal() {
   const cv = g.canvas || {};
   return `${head(`${k} / ${groups.length}`)}
   <section style="display:flex;gap:28px;flex:1;min-height:0">
-    <div style="width:270px;display:flex;flex-direction:column;gap:10px"><div class="bignum" style="width:270px;height:340px"><div class="between mono" style="font-weight:700;font-size:13px;letter-spacing:.08em"><span>EKIPA</span><span>${g.members.length} ČLANI · ${g.info?.match ?? '–'} %</span></div>
+    <div style="width:270px;display:flex;flex-direction:column;gap:10px"><div class="bignum" style="width:270px;height:340px"><div class="between mono" style="font-weight:700;font-size:13px;letter-spacing:.08em"><span>EKIPA</span><span>${plSl(g.members.length,'ČLAN','ČLANA','ČLANI','ČLANOV')} · ${g.info?.match ?? '–'} %</span></div>
       <div class="cond" style="font-weight:800;font-size:${g.no > 9 ? 200 : 280}px;line-height:.8;text-align:center">${g.no}</div></div>
       <div class="label" style="line-height:1.5">NA TELEFONIH SE PRIŽGE ISTA ŠTEVILKA.</div></div>
     <div class="grow" style="display:flex;flex-direction:column;gap:12px;min-width:0">

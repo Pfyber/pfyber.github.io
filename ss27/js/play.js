@@ -1,9 +1,9 @@
 // Telefon (kontroler)
-import { createApi } from './api.js?v=8';
+import { createApi } from './api.js?v=9';
 import {
   SCENES, sceneById, PROMPTS, QUESTIONS, CARDS, DURATION, AMBITION_LABEL, TITLE_YEAR, TAGLINE,
   INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, LEVEL_COLORS, LEVEL_INK, season, esc, short, fmtTime, levelIndex, hashIdx,
-} from './content.js?v=8';
+} from './content.js?v=9';
 
 const app = document.getElementById('app');
 const S = {
@@ -544,11 +544,11 @@ function groupVote(kind) {
     every: 2500,
     async refresh() {
       const { g, items, myVotes } = await loadGroup(kind);
-      if ($('#sz') && g) $('#sz').textContent = `${g.members.length} ČLANI`;
+      if ($('#sz') && g) $('#sz').textContent = `${plSl(g.members.length,'ČLAN','ČLANA','ČLANI','ČLANOV')}`;
       if ($('#chips') && g) $('#chips').innerHTML = (g.info?.chips || []).map((c) => `<div class="chip">${esc(c)}</div>`).join('') || '<div class="chip">NAKLJUČNA SREČA</div>';
       if ($('#seed') && g) $('#seed').textContent = g.seed || '…';
       const left = cfg.limit - myVotes.size;
-      $('#cnt').textContent = `${items.length} ${kind === 'name' ? 'PREDLOGOV' : kind === 'idea' ? 'IDEJ' : 'ODGOVOROV'}`;
+      $('#cnt').textContent = (kind === 'name' ? plSl(items.length,'PREDLOG','PREDLOGA','PREDLOGI','PREDLOGOV') : kind === 'idea' ? plSl(items.length,'IDEJA','IDEJI','IDEJE','IDEJ') : plSl(items.length,'ODGOVOR','ODGOVORA','ODGOVORI','ODGOVOROV'));
       $('#left').textContent = `ŠE ${left} / ${cfg.limit}`;
       const sorted = items.slice().sort((a, b) => b.votes - a.votes || a.created_at.localeCompare(b.created_at));
       if (cfg.names) {
@@ -598,7 +598,7 @@ function revealScreen() {
       const find = others === 1 ? 'še eno zeleno številko' : others === 2 ? 'še dve zeleni številki' : 'še tri zelene številke';
       const cv = g.canvas || {};
       html(`<div class="phone" style="background:var(--acc);color:var(--bg)">
-        <div class="between"><span class="label" style="color:var(--bg)">8 / 8 · RAZKRITJE</span><span class="label" style="color:var(--bg)">${g.members?.length || ''} ČLANI</span></div>
+        <div class="between"><span class="label" style="color:var(--bg)">8 / 8 · RAZKRITJE</span><span class="label" style="color:var(--bg)">${g.members?.length ? plSl(g.members.length,'ČLAN','ČLANA','ČLANI','ČLANOV') : ''}</span></div>
         <div class="center" style="gap:6px;flex:0">
           <div class="label" style="letter-spacing:.12em;color:var(--bg)">TVOJA SKUPINA</div>
           <div class="big-num">${g.no}</div>
@@ -617,3 +617,5 @@ function revealScreen() {
 }
 
 boot();
+
+function plSl(n,a,b,c,d){const m=n%100;return n+' '+(m===1?a:m===2?b:(m===3||m===4)?c:d);}
