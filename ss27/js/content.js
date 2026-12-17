@@ -41,7 +41,9 @@ export function levelIndex(phase) {
   return ({ lobby: 0, scenes: 1, pains: 2, worst: 3, slot: 4, shark: 5, vibe: 6, match: 7, g_seed: 7, g_canvas: 7, g_name: 7, reveal: 8, done: 8 })[phase] ?? 0;
 }
 // Vsak nivo ima svojo barvo (0 lobby … 8 razkritje)
-export const LEVEL_COLORS = ['#C6F432', '#6EA8FF', '#FF5A36', '#FF4FA3', '#FFD23F', '#2EE08A', '#B69CFF', '#3EE6E0', '#C6F432'];
+export const LEVEL_COLORS = ['#C6F432', '#6EA8FF', '#FF7A4D', '#FF6FB5', '#FFD23F', '#3DDC97', '#B69CFF', '#4FE3DD', '#C6F432'];
+// temnejša različica barve za besedilo na belih karticah
+export const LEVEL_INK = ['#4C6B00', '#1E4FCC', '#C23A0E', '#C2186E', '#8A6500', '#0E7A4C', '#5B3CC4', '#0B7F7A', '#4C6B00'];
 export const LEVEL_NAME = { scenes: 'SCENE', pains: 'LOV NA BOLEČINO', worst: 'NAJSLABŠA IDEJA', slot: 'SLOT MACHINE', shark: 'SHARK TANK', vibe: 'VIBE CHECK', match: 'KOVANJE', g_seed: 'SEME', g_canvas: 'STARTUP KARTICE', g_name: 'IME', reveal: 'RAZKRITJE', done: 'KONEC' };
 
 // Scene (strasti). Vsaj 3 na osebo, brez zgornje meje.
@@ -79,20 +81,13 @@ export const SCENES = [
 ];
 export const sceneById = Object.fromEntries(SCENES.map((s) => [s.id, s]));
 
-// Kartice za lov na bolečino. {scene} se zamenja z izbrano sceno.
+// Vprašanja za razmislek pri lovu na bolečino (vidna vsa naenkrat).
 export const PROMPTS = [
-  { id: 'screen', tag: 'ODPRI ČAS ZASLONA', q: 'Katera app ti je včeraj pojedla največ časa? Kaj te v njej jezi?', hint: 'Npr. na YouTubu 20 minut iščem, kaj bi gledal …' },
-  { id: 'paid', tag: 'DENAR', q: 'Za kaj si plačal, pa ni bilo vredno?', hint: 'Npr. kupil sem rabljene superge, ki so bile fake …' },
-  { id: 'scene', tag: 'TVOJA SCENA', q: 'Kaj v sceni »{scene}« vsi delajo narobe ali jih jezi?', hint: 'Npr. nihče ne ve, kateri trening zares deluje …' },
-  { id: 'manual', tag: 'DOMA', q: 'Kaj starši ali stari starši še vedno delajo ročno ali na papir?', hint: 'Npr. babi piše recepte na listke, ki se izgubijo …' },
-  { id: 'search', tag: 'NI NAJDENO', q: 'Kaj zadnjič nisi našel ne na Googlu ne na TikToku?', hint: 'Npr. kje v Kranju lahko popravim telefon pod 30 € …' },
-  { id: 'school', tag: 'ŠOLA', q: 'Kaj na šoli traja 10× dlje, kot bi moralo?', hint: 'Npr. iskanje, kdo ima kateri zapisek …' },
-  { id: 'friends', tag: 'FRENDI', q: 'Kaj se v vaši skupini prijateljev vedno zalomi?', hint: 'Npr. nikoli se ne zmenimo, kdo vozi …' },
-  { id: 'pay5', tag: '5 € TAKOJ', q: 'Za kaj bi takoj dal 5 €, če bi to obstajalo?', hint: 'Npr. da mi nekdo pove, kateri rabljen avto je OK …' },
+  { id: 'time', q: 'Kaj ti je ta teden vzelo preveč časa?' },
+  { id: 'why', q: 'Kdaj si zadnjič pomislil »zakaj tega ni«?' },
+  { id: 'hard', q: 'Kaj doma, v šoli ali v tvoji sceni vsi še vedno delajo na težji način?' },
+  { id: 'pay', q: 'Za kaj bi takoj dal 5 €, da bi kdo rešil?' },
 ];
-export const promptById = Object.fromEntries(PROMPTS.map((p) => [p.id, p]));
-export const PROMPT_COLORS = ['#C6F432', '#7AA7FF', '#FF6A3D', '#E8EAED'];
-export const promptColor = (id) => PROMPT_COLORS[Math.max(0, PROMPTS.findIndex((p) => p.id === id)) % PROMPT_COLORS.length];
 
 // Twisti za slot machine
 export const TWISTS = [
@@ -144,7 +139,7 @@ export const CARDS = [
 ];
 
 export const AMBITION_LABEL = ['VARČNI NAČIN', 'SOLIDNO', 'FULL SEND'];
-export const BAR_COLORS = ['#C6F432', '#7AA7FF', '#E8EAED', '#FF6A3D'];
+export const BAR_COLORS = ['#1A1530', '#2F5BD9', '#D61F7C', '#E2571E'];
 export const INVEST_TOTAL = 1000;
 export const INVEST_STEP = 100;
 

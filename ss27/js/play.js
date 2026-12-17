@@ -1,9 +1,9 @@
 // Telefon (kontroler)
-import { createApi } from './api.js?v=6';
+import { createApi } from './api.js?v=7';
 import {
-  SCENES, sceneById, PROMPTS, promptById, promptColor, QUESTIONS, CARDS, DURATION, AMBITION_LABEL, TITLE_YEAR, TAGLINE,
-  INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, LEVEL_COLORS, season, esc, short, fmtTime, levelIndex, hashIdx,
-} from './content.js?v=6';
+  SCENES, sceneById, PROMPTS, QUESTIONS, CARDS, DURATION, AMBITION_LABEL, TITLE_YEAR, TAGLINE,
+  INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, LEVEL_COLORS, LEVEL_INK, season, esc, short, fmtTime, levelIndex, hashIdx,
+} from './content.js?v=7';
 
 const app = document.getElementById('app');
 const S = {
@@ -120,6 +120,7 @@ function route() {
   S.poll = null;
   document.body.classList.remove('reveal-phone');
   document.body.style.setProperty('--acc', LEVEL_COLORS[levelIndex(r.phase)]);
+  document.body.style.setProperty('--acc-ink', LEVEL_INK[levelIndex(r.phase)]);
   const fn = key.startsWith('reveal') ? revealScreen : key === 'nogroup' ? noGroup : SCREENS()[r.phase] || lobby;
   S.screen = fn() || {};
   if (S.screen.refresh) {
@@ -180,43 +181,36 @@ function scenes() {
 }
 
 // ------------------------------------------------------------ 2 lov na bolečino
+// Ena stran: nekaj dobrih vprašanj za razmislek, eno polje, spodaj »tudi mene«.
 function pains() {
-  const myScene = sceneById[(S.me?.scenes || [])[0]]?.label || 'tvoja scena';
-  S.promptIdx = hashIdx(uid(), PROMPTS.length);
   html(`<div class="phone">
     ${header()}
-    <div class="box" style="padding:14px;display:flex;flex-direction:column;gap:8px">
-      <div class="between"><div class="label" id="ptag"></div><button class="linkbtn" id="nextp">DRUGA KARTICA ↻</button></div>
-      <div style="font-family:var(--cond);font-weight:700;font-size:26px;line-height:1.1" id="pq"></div>
+    <h1>Kaj ti manjka? Kaj te jezi?</h1>
+    <div class="think">
+      <div class="label">POMISLI NA</div>
+      ${PROMPTS.map((p, i) => `<div class="think-row"><span class="think-n">${i + 1}</span><span>${esc(p.q)}</span></div>`).join('')}
     </div>
     <label class="sr" for="pb">Tvoj problem</label>
-    <textarea id="pb" class="field" maxlength="200"></textarea>
-    <button class="btn ghost" id="send" style="height:48px;font-size:20px">VRZI NA ZID</button>
-    <div class="between" style="border-top:1px solid var(--line);padding-top:12px"><div class="label">JEZI TUDI TEBE?</div><div class="label" id="pos"></div></div>
+    <textarea id="pb" class="field" maxlength="200" placeholder="Npr. vsak večer 20 minut iščem, kaj bi gledal, potem pa ne gledam nič."></textarea>
+    <button class="btn" id="send">VRZI NA ZID</button>
+    <div class="label acc" id="ok"></div>
+    <div id="mine"></div>
+    <div class="between" style="margin-top:10px"><div class="label">JEZI TUDI TEBE?</div><div class="label" id="pos"></div></div>
     <div id="deck"></div>
-    <div class="foot bottom" id="stats"></div>
+    <div class="foot">ISTI »TUDI MENE« = VEČJA MOŽNOST, DA STE NA KONCU V ISTI EKIPI.</div>
   </div>`);
-  const drawPrompt = () => {
-    const p = PROMPTS[S.promptIdx % PROMPTS.length];
-    $('#ptag').textContent = p.tag;
-    $('#ptag').style.color = promptColor(p.id);
-    $('#pq').textContent = p.q.replace('{scene}', myScene);
-    $('#pb').placeholder = p.hint;
-  };
-  $('#nextp').onclick = () => { S.promptIdx++; drawPrompt(); };
-  drawPrompt();
   $('#send').onclick = async () => {
     const body = $('#pb').value.trim();
     if (body.length < 3) return;
     $('#send').disabled = true;
     try {
-      await S.api.addProblem(S.code, PROMPTS[S.promptIdx % PROMPTS.length].id, body);
+      await S.api.addProblem(S.code, 'pain', body);
       $('#pb').value = '';
       buzz();
-      S.promptIdx++;
-      drawPrompt();
+      flash($('#ok'), '✓ NA ZIDU. NAPIŠI ŠE ENEGA, ČE GA IMAŠ.');
     } catch (e) { alert(e.message); }
     $('#send').disabled = false;
+    cardId = null;
     scr.refresh();
   };
   let cardId = null;
@@ -225,21 +219,20 @@ function pains() {
       const [list, votes] = await Promise.all([S.api.problems(S.code), S.api.problemVotes(S.code)]);
       const mineVotes = new Set(votes.filter((v) => v.voter === uid()).map((v) => v.problem_id));
       const sk = skipped();
-      const mine = list.filter((p) => p.author === uid()).length;
+      const mine = list.filter((p) => p.author === uid());
+      $('#mine').innerHTML = mineList('TVOJI PROBLEMI', mine.map((p) => ({ body: p.body })));
       const others = list.filter((p) => p.author !== uid());
       const deck = others.filter((p) => !mineVotes.has(p.id) && !sk.has(p.id));
       $('#pos').textContent = others.length ? `${others.length - deck.length} / ${others.length}` : '';
-      $('#stats').innerHTML = `NAPISAL SI ${mine} · »TUDI MENE« ${mineVotes.size}<br>${mine < 2 ? 'NAPIŠI VSAJ DVA. ' : ''}ISTI GLASOVI = VEČJA MOŽNOST, DA STE SKUPAJ.`;
       const top = deck[0];
       if (cardId === (top?.id || 'none')) return;
       cardId = top?.id || 'none';
       if (!top) {
-        $('#deck').innerHTML = `<div class="box card"><div class="label">PRAZNO</div><div class="txt muted">Ni novih problemov. Napiši svojega.</div></div>`;
+        $('#deck').innerHTML = `<div class="box card"><div class="txt muted">${others.length ? 'Videl si vse. Ko sošolci napišejo nove, se pokažejo tukaj.' : 'Ko sošolci kaj napišejo, se pokaže tukaj.'}</div></div>`;
         return;
       }
-      const p = promptById[top.cat];
-      $('#deck').innerHTML = `<div class="box card"><div class="label" style="color:${promptColor(top.cat)}">${esc(p?.tag || '')}</div><div class="txt">${esc(top.body)}</div></div>
-        <div class="two" style="margin-top:8px"><button class="btn dark" id="skip">PRESKOČI</button><button class="btn" id="like">TUDI MENE</button></div>`;
+      $('#deck').innerHTML = `<div class="box card"><div class="txt">${esc(top.body)}</div></div>
+        <div class="two" style="margin-top:10px"><button class="btn dark" id="skip">NE</button><button class="btn" id="like">TUDI MENE</button></div>`;
       $('#skip').onclick = () => { addSkip(top.id); cardId = null; scr.refresh(); };
       $('#like').onclick = async () => { buzz(30); await S.api.voteProblem(S.code, top.id); cardId = null; scr.refresh(); };
     },
@@ -612,7 +605,7 @@ function revealScreen() {
           <div class="cond" style="font-size:40px;font-weight:800;line-height:1">${esc(g.name || 'SKUPINA ' + g.no)}</div>
         </div>
         <p style="margin:0;text-align:center;font-size:18px;line-height:1.35;font-weight:500">Dvigni telefon nad glavo. Poišči ${find} ${g.no}.</p>
-        <div style="background:var(--bg);color:var(--text);padding:14px;display:flex;flex-direction:column;gap:8px">
+        <div style="--hot:1;background:var(--bg);color:var(--paper);padding:14px;display:flex;flex-direction:column;gap:8px">
           <div class="label acc" style="font-size:11px">VAŠE SEME</div>
           <div style="font-size:17px;line-height:1.3">${esc(g.seed || 'Seme izberete skupaj.')}</div>
           ${CARDS.filter((c) => cv[c.id]).map((c) => `<div><span class="label" style="font-size:10px">${c.tag}</span><div style="font-size:15px;line-height:1.3">${esc(cv[c.id])}</div></div>`).join('')}

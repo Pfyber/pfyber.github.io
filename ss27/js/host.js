@@ -1,10 +1,10 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=6';
-import { matchGroups, shortlistFor } from './match.js?v=6';
+import { createApi } from './api.js?v=7';
+import { matchGroups, shortlistFor } from './match.js?v=7';
 import {
-  SCENES, sceneById, PROMPTS, promptById, promptColor, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
-  BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, LEVEL_COLORS, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=6';
+  SCENES, sceneById, PROMPTS, TWISTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
+  BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, LEVEL_COLORS, LEVEL_INK, season, newRoomCode, esc, short, fmtTime, levelIndex,
+} from './content.js?v=7';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
@@ -224,6 +224,7 @@ async function refresh() {
 function head(sub = '') {
   const n = levelIndex(H.room.phase);
   document.body.style.setProperty('--acc', LEVEL_COLORS[n]);
+  document.body.style.setProperty('--acc-ink', LEVEL_INK[n]);
   const label = H.room.phase === 'lobby' ? `SEZONA ${season()}${H.api.mode === 'demo' ? ' · DEMO' : ''}` : `${String(n).padStart(2, '0')} · ${LEVEL_NAME[H.room.phase] || ''}${sub ? ' · ' + sub : ''}`;
   return `${n ? `<div class="bgnum">${String(n).padStart(2, '0')}</div>` : ''}<header><div class="wm">STARTUP SIMULATOR <span class="acc">${TITLE_YEAR}</span></div>
     <div class="row" style="gap:14px"><div class="lvl">${label}</div><div class="phasebar">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<div style="width:22px;background:${i <= n ? LEVEL_COLORS[i] : 'var(--line)'}"></div>`).join('')}</div></div></header>`;
@@ -231,7 +232,7 @@ function head(sub = '') {
 const foot = (text, btn) => `<footer><div class="label">${text}</div>${btn ? `<button class="btn" data-next>${btn}</button>` : ''}</footer>`;
 const stat = (label, val, o = false, id = '') => `<div class="stat ${o ? 'o' : ''}"><span class="label" style="font-size:11px;${o ? 'color:var(--orange)' : ''}">${label}</span><b ${id ? `id="${id}"` : ''}>${val}</b></div>`;
 const timerStat = () => stat('ČAS', '', true, 'ht');
-const bigTimer = (label = 'ČAS') => `<div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0"><div class="label orange">${label}</div><div class="cond orange" id="ht" style="font-weight:800;font-size:72px;line-height:1"></div></div>`;
+const bigTimer = (label = 'ČAS') => `<div class="timerpill"><div class="label">${label}</div><div id="ht"></div></div>`;
 const nPlayers = () => (H.d.players || []).length;
 
 function render() {
@@ -253,8 +254,6 @@ function tick() {
   if (r.phase === 'vibe' && !H.quizStats && left != null && left <= 0) { H.quizStats = true; render(); }
   if (r.phase === 'match' && H.forgeUntil && Date.now() > H.forgeUntil) { H.forgeUntil = 0; render(); }
   if (r.phase === 'slot' && H.spinUntil && Date.now() > H.spinUntil) { H.spinUntil = 0; H.landAt = Date.now(); H.lastHtml = ''; render(); }
-  const pr = document.getElementById('prompt-now');
-  if (pr) { const p = PROMPTS[Math.floor(Date.now() / 40000) % PROMPTS.length]; if (pr.dataset.id !== p.id) { pr.dataset.id = p.id; pr.innerHTML = promptHtml(p); } }
 }
 
 function joinUrl() {
@@ -310,7 +309,7 @@ function vScenes() {
   <section style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
     ${SCENES.map((s) => {
       const n = cnt[s.id], hot = n === max && n > 0;
-      return `<div class="box" style="padding:8px 10px;display:flex;flex-direction:column;gap:6px;${hot ? '--hot:1;background:var(--acc);color:var(--bg)' : ''}">
+      return `<div class="box" style="padding:8px 10px;display:flex;flex-direction:column;gap:6px;${hot ? '--hot:1;background:var(--bg);color:var(--paper)' : ''}">
         <div class="between" style="align-items:center"><div style="font-size:15px;font-weight:500;line-height:1.15">${esc(s.label)}</div><div class="cond" style="font-weight:800;font-size:24px;line-height:1;${hot ? 'color:var(--acc)' : n ? '' : 'color:var(--line)'}">${n}</div></div>
         <div class="thin" style="height:4px"><div style="width:${Math.round(n / max * 100)}%;${hot ? '' : 'background:var(--text)'}"></div></div></div>`;
     }).join('')}
@@ -319,24 +318,21 @@ function vScenes() {
 }
 
 // ---------- 2 lov na bolečino
-function promptHtml(p) {
-  return `<div class="label" style="color:${promptColor(p.id)}">KARTICA TRENUTKA · ${esc(p.tag)}</div><div class="cond" style="font-weight:700;font-size:30px;line-height:1.1">${esc(p.q.replace('{scene}', 'tvoji'))}</div>`;
-}
 function vPains() {
   const probs = H.d.problems || [], pv = H.d.pv || [];
   const cnt = (id) => pv.filter((v) => v.problem_id === id).length;
-  const ranked = probs.map((p) => ({ ...p, v: cnt(p.id) })).sort((a, b) => b.v - a.v || b.created_at.localeCompare(a.created_at)).slice(0, 12);
-  const p0 = PROMPTS[Math.floor(Date.now() / 40000) % PROMPTS.length];
+  const ranked = probs.map((p) => ({ ...p, v: cnt(p.id) })).sort((a, b) => b.v - a.v || b.created_at.localeCompare(a.created_at)).slice(0, 8);
   return `${head()}
-  <section style="display:flex;gap:24px;align-items:stretch">
-    <div class="box grow" id="prompt-now" data-id="${p0.id}" style="padding:14px 18px;display:flex;flex-direction:column;gap:6px">${promptHtml(p0)}</div>
-    <div class="row" style="gap:10px;flex-shrink:0;align-items:stretch">${stat('PROBLEMOV', probs.length)}${stat('»TUDI MENE«', pv.length)}${timerStat()}</div>
+  <section class="between" style="align-items:flex-start;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:10px"><h1 style="font-size:52px">Kaj ti manjka? Kaj te jezi?</h1>
+      <div class="think-strip">${PROMPTS.map((p, i) => `<div class="think-pill"><b>${i + 1}</b>${esc(p.q)}</div>`).join('')}</div></div>
+    <div class="row" style="gap:10px;flex-shrink:0;align-items:stretch">${stat('NA ZIDU', probs.length)}${stat('»TUDI MENE«', pv.length)}${timerStat()}</div>
   </section>
   ${ranked.length ? `<section class="grid4">${cards(ranked, (p, i, fresh) => {
     const hot = i < 3 && p.v > 0;
-    return `<div class="pcard ${hot ? 'hot' : ''}" style="${fresh ? '' : 'animation:none'}"><div class="between"><span class="label" style="font-size:11px;color:${promptColor(p.cat)}">${esc(promptById[p.cat]?.tag || '')}</span><span class="mono" style="font-weight:700;font-size:15px;color:${hot ? 'var(--acc)' : 'var(--muted)'}">+${p.v}</span></div><div style="font-size:16px;line-height:1.3">${esc(short(p.body, 110))}</div></div>`;
-  })}</section>` : `<div class="center muted" style="font-size:24px">Zid je prazen. Odpri telefon, odgovori na kartico.</div>`}
-  ${foot(`${nPlayers()} TELEFONOV · NAPIŠI VSAJ DVA PROBLEMA. POTEM SWIPAJ »TUDI MENE«.`, 'NAJSLABŠA IDEJA')}`;
+    return `<div class="pcard ${hot ? 'hot' : ''}" style="${fresh ? '' : 'animation:none'}"><div style="font-size:17px;line-height:1.3;font-weight:500">${esc(short(p.body, 110))}</div><div class="votes">+${p.v}</div></div>`;
+  })}</section>` : `<div class="center" style="font-size:26px">Zid je prazen. Telefoni v roke.</div>`}
+  ${foot(`${nPlayers()} TELEFONOV · NAPIŠI, KAJ TE JEZI. POTEM »TUDI MENE« NA TUJIH.`, 'NAJSLABŠA IDEJA')}`;
 }
 
 // ---------- 3 najslabša ideja
@@ -414,7 +410,7 @@ function vShark() {
   <section class="between" style="align-items:flex-end;gap:32px"><div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:52px">Shark Tank</h1><div class="muted" style="font-size:20px">Vsak ima ${INVEST_TOTAL} €. Vloži v ideje, ki bi jih res uporabljal. ${pool} idej na trgu.</div></div>
     <div class="row" style="gap:10px;flex-shrink:0">${stat('VLAGATELJEV', `${investors}/${players.length}`)}${stat('VLOŽENO', total.toLocaleString('sl-SI') + ' €')}${timerStat()}</div></section>
   <section style="display:flex;flex-direction:column;gap:7px">
-    ${ranked.length ? ranked.map((r, i) => `<div class="box" style="padding:8px 14px;display:flex;gap:14px;align-items:center;${i === 0 ? '--hot:1;background:var(--acc);color:var(--bg)' : ''}">
+    ${ranked.length ? ranked.map((r, i) => `<div class="box" style="padding:8px 14px;display:flex;gap:14px;align-items:center;${i === 0 ? '--hot:1;background:var(--bg);color:var(--paper)' : ''}">
       <div class="cond" style="font-weight:800;font-size:26px;width:24px;color:${i === 0 ? 'var(--acc)' : 'var(--muted)'}">${i + 1}</div>
       <div class="grow" style="display:flex;flex-direction:column;gap:2px"><div style="font-size:17px;font-weight:500;line-height:1.25">${esc(short(r.body, 110))}</div><div class="label" style="font-size:10px">${r.kind === 'flip' ? 'IZ GROZOTE: <s>' + esc(short(r.meta?.worst || '', 60)) + '</s>' : r.kind === 'slot' ? 'SLOT: ' + esc(r.meta?.sceneLabel || '') + ' · ' + esc(r.meta?.twist || '') : ''}</div></div>
       <div style="width:220px;display:flex;flex-direction:column;gap:4px;align-items:flex-end"><div class="mono acc" style="font-weight:700;font-size:16px">${r.m.toLocaleString('sl-SI')} €</div><div class="thin" style="width:100%"><div style="width:${Math.round(r.m / max * 100)}%"></div></div></div></div>`).join('')
@@ -446,9 +442,9 @@ function vVibe() {
   return `${head(sub)}
   <section style="display:flex;flex-direction:column;gap:8px"><div class="label orange">${esc(q.tag)}</div><h1 style="font-size:48px">${esc(q.q)}</h1></section>
   <section style="display:flex;gap:32px">
-    <div class="grow" style="display:flex;flex-direction:column;gap:14px">${q.o.map((o, i) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="between"><div style="font-size:20px;font-weight:500"><span class="mono muted" style="margin-right:10px">${'ABCD'[i]}</span>${esc(o)}</div><div class="cond" style="font-weight:800;font-size:32px;color:${BAR_COLORS[i]}">${pct[i]} %</div></div><div class="bar"><div style="width:${pct[i]}%;background:${BAR_COLORS[i]}"></div></div></div>`).join('')}</div>
+    <div class="grow" style="display:flex;flex-direction:column;gap:14px">${q.o.map((o, i) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="between"><div style="font-size:20px;font-weight:500"><span class="mono muted" style="margin-right:10px">${'ABCD'[i]}</span>${esc(o)}</div><div class="cond" style="font-weight:800;font-size:32px;color:var(--bg)">${pct[i]} %</div></div><div class="bar"><div style="width:${pct[i]}%;background:${BAR_COLORS[i]}"></div></div></div>`).join('')}</div>
     <aside style="width:340px;display:flex;flex-direction:column;gap:14px">
-      <div style="--hot:1;background:var(--acc);color:var(--bg);padding:18px;display:flex;flex-direction:column;gap:10px"><div class="label acc">MOJSTER</div><p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${esc(comment)}</p></div>
+      <div style="--hot:1;background:var(--bg);color:var(--paper);padding:18px;display:flex;flex-direction:column;gap:10px"><div class="label acc">MOJSTER</div><p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${esc(comment)}</p></div>
       ${stat('ODGOVORI', `${answered.length}/${players.length}`)}
     </aside>
   </section>
@@ -483,12 +479,12 @@ function vGroups() {
   return `${head(ph === 'g_canvas' ? `KARTICA ${st + 1} / 4` : '')}
   <section class="between" style="align-items:flex-end;gap:32px">
     <div style="display:flex;flex-direction:column;gap:12px"><h1 style="font-size:${ph === 'g_canvas' ? 40 : 44}px">${esc(title)}</h1>
-      <div class="row" style="flex-wrap:wrap">${steps.map(([t, on]) => `<div class="mono" style="padding:6px 10px;font-size:12px;${on ? 'background:var(--acc);color:var(--bg);font-weight:700' : 'border:1px solid var(--line);color:var(--muted)'}">${t}</div>`).join('')}</div></div>
+      <div class="row" style="flex-wrap:wrap">${steps.map(([t, on]) => `<div class="mono" style="padding:6px 10px;font-size:12px;${on ? 'background:var(--bg);color:var(--paper);font-weight:700' : 'background:var(--panel);color:var(--muted)'}">${t}</div>`).join('')}</div></div>
     ${bigTimer('DO KONCA')}
   </section>
   <section class="grid4" style="gap:12px">${groups.map((g) => {
     const n = cnt(g.no), lead = n === max && n > 0;
-    return `<div class="box" style="padding:14px;display:flex;flex-direction:column;gap:8px;${lead ? '--hot:1;background:var(--acc);color:var(--bg)' : ''}">
+    return `<div class="box" style="padding:14px;display:flex;flex-direction:column;gap:8px;${lead ? '--hot:1;background:var(--bg);color:var(--paper)' : ''}">
       <div class="between" style="align-items:center"><span class="label">EKIPA ?</span><span class="row" style="gap:3px">${seats(g)}</span></div>
       <div class="row" style="align-items:baseline"><div class="cond" style="font-weight:800;font-size:52px;line-height:.9;${lead ? 'color:var(--acc)' : ''}">${n}</div><div class="label">PREDLOGOV · ${vcnt(g.no)} GLASOV</div></div>
       <div class="thin"><div style="width:${Math.round(n / max * 100)}%;${lead ? '' : 'background:var(--text)'}"></div></div></div>`;
@@ -514,10 +510,10 @@ function vReveal() {
       <div class="label" style="line-height:1.5">NA TELEFONIH SE PRIŽGE ISTA ŠTEVILKA.</div></div>
     <div class="grow" style="display:flex;flex-direction:column;gap:12px;min-width:0">
       <div class="cond" style="font-weight:800;font-size:${(g.name || '').length > 16 ? 56 : 76}px;line-height:.95">${esc(g.name || 'EKIPA ' + g.no)}</div>
-      <div style="--hot:1;background:var(--acc);color:var(--bg);padding:12px 16px;display:flex;flex-direction:column;gap:4px"><div class="label acc">SEME</div><p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${esc(short(g.seed || 'Seme izberejo skupaj.', 150))}</p></div>
+      <div style="--hot:1;background:var(--bg);color:var(--paper);padding:12px 16px;display:flex;flex-direction:column;gap:4px"><div class="label acc">SEME</div><p style="margin:0;font-size:22px;line-height:1.3;font-weight:500">${esc(short(g.seed || 'Seme izberejo skupaj.', 150))}</p></div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${CARDS.map((c) => `<div class="box" style="padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label" style="font-size:11px">${c.tag}</div><div style="font-size:16px;line-height:1.3">${esc(short(cv[c.id] || '–', 90))}</div></div>`).join('')}</div>
       <div class="two" style="gap:8px">
-        <div style="background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label acc" style="font-size:11px">ZAKAJ VI</div><p style="margin:0;font-size:15px;line-height:1.35">${esc(short(g.info?.why || '', 160))}</p></div>
+        <div class="box" style="padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label acc" style="font-size:11px">ZAKAJ VI</div><p style="margin:0;font-size:15px;line-height:1.35">${esc(short(g.info?.why || '', 160))}</p></div>
         <div style="--hot:1;background:var(--orange);color:var(--bg);padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div class="label orange" style="font-size:11px">OPOZORILO</div><p style="margin:0;font-size:15px;line-height:1.35">${esc(g.info?.warn || '')}</p></div>
       </div>
     </div>
