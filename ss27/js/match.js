@@ -2,9 +2,9 @@
 // Ambicija je trd filter: »varčni« in »full send« nikoli nista skupaj.
 // Brez vlog: skupaj gredo ljudje, ki jih zanimajo iste scene, isti problemi in iste ideje.
 
-import { sceneById, short } from './content.js?v=9';
+import { sceneById, short } from './content.js?v=10';
 
-const RHYTHM_CHIP = ['JUTRANJE PTICE', 'POPOLDANSKA EKIPA', 'NOČNE SOVE', 'RABITE BRCO'];
+const RHYTHM_CHIP = ['JUTRANJE PTICE', 'POPOLDANSKA EKIPA', 'NOČNE SOVE', 'RABITE ROK'];
 
 export function ambitionOf(a = {}) {
   let base = Number.isInteger(a.ambition) ? a.ambition : 1;
@@ -150,8 +150,8 @@ function describe(idx, P, M, ctx) {
     chips.push(sharedScenes.slice(0, 2).map((s) => (sceneById[s]?.label || s).toUpperCase()).join(' + '));
     const all = sharedScenes.filter((s) => sc.get(s) === size);
     why.push(all.length
-      ? `Vsi ste v sceni ${all.map((s) => sceneById[s]?.label || s).join(' in ')}.`
-      : `Večino vas veže scena ${sceneById[sharedScenes[0]]?.label || sharedScenes[0]}.`);
+      ? `Vsi ste izbrali: ${all.map((s) => sceneById[s]?.label || s).join(' in ')}.`
+      : `Večino vas druži: ${sceneById[sharedScenes[0]]?.label || sharedScenes[0]}.`);
   }
 
   // problemi
@@ -160,7 +160,7 @@ function describe(idx, P, M, ctx) {
   const topP = [...pc].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1])[0];
   if (topP && ctx.problems.get(topP[0])) {
     const body = clean(ctx.problems.get(topP[0]).body);
-    chips.push('BOLI: ' + short(body, 22).toUpperCase());
+    chips.push('JEZI: ' + short(body, 22).toUpperCase());
     why.push(`${topP[1] === size ? 'Vse' : 'Večino'} vas jezi isto: »${short(body, 70)}«.`);
   }
 
@@ -169,7 +169,7 @@ function describe(idx, P, M, ctx) {
   for (const p of mem) for (const [id, amt] of p.ideas) ic.set(id, (ic.get(id) || 0) + amt);
   const shared = [...ic].filter(([id]) => mem.filter((p) => p.ideas.has(id)).length >= 2).sort((a, b) => b[1] - a[1]);
   if (shared.length && ctx.ideas.get(shared[0][0])) {
-    chips.push('VLAGATE V: ' + short(clean(ctx.ideas.get(shared[0][0]).body), 18).toUpperCase());
+    chips.push('NALOŽBA: ' + short(clean(ctx.ideas.get(shared[0][0]).body), 18).toUpperCase());
     why.push(`Skupaj ste vložili ${shared[0][1]} € v isto idejo.`);
   }
 
@@ -181,7 +181,7 @@ function describe(idx, P, M, ctx) {
   const any = (key, v) => mem.some((p) => p.ans[key] === v);
   let warn = 'Brez opozoril. Sumljivo.';
   if (all('rhythm', 2)) warn = 'Vsi ste nočne sove. Nekdo naj nastavi budilko za oddajo.';
-  else if (any('chat', 3)) warn = 'Nekdo ima klepet utišan od 2023. Odklenite ga.';
+  else if (any('chat', 3)) warn = 'Nekdo ima klepet utišan od 2023. Prižgite mu zvok.';
   else if (all('deadline', 0)) warn = 'Vsi bi promptali do treh zjutraj. Tokeni bodo trpeli.';
   else if (all('slacker', 0)) warn = 'Vsi bi delali namesto drugih. Nihče ne bo počival.';
   else if (all('mascot', 2)) warn = 'Vsi hočete krompir za maskoto. To je usoda.';

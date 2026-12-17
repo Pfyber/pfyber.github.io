@@ -1,9 +1,9 @@
 // Telefon (kontroler)
-import { createApi } from './api.js?v=9';
+import { createApi } from './api.js?v=10';
 import {
   SCENES, sceneById, PROMPTS, QUESTIONS, CARDS, DURATION, AMBITION_LABEL, TITLE_YEAR, TAGLINE,
   INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, LEVEL_COLORS, LEVEL_INK, season, esc, short, fmtTime, levelIndex, hashIdx,
-} from './content.js?v=9';
+} from './content.js?v=10';
 
 const app = document.getElementById('app');
 const S = {
@@ -68,14 +68,14 @@ function joinScreen(error = '') {
       <input id="code" class="code-input" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(S.code)}"></div>
     ${error ? `<div class="err">${esc(error)}</div>` : ''}
     <div class="box rules">
-      <div class="label acc">PRAVILA IGRE</div>
+      <div class="label acc">PRAVILA</div>
       <div class="r"><span class="label">01</span><span>Vse je anonimno. Brez imena, brez vzdevka.</span></div>
       <div class="r"><span class="label">02</span><span>Butaste ideje so dovoljene. Celo zaželene.</span></div>
       <div class="r"><span class="label">03</span><span>Na koncu dobiš številko in poiščeš svojo ekipo.</span></div>
     </div>
     <div class="bottom">
       <button class="btn" id="go" style="height:64px;font-size:26px">VSTOPI</button>
-      <div class="foot" style="text-align:center">TELEFON NE ZAPUŠČAJ STRANI DO KONCA.</div>
+      <div class="foot" style="text-align:center">TO STRAN PUSTI ODPRTO DO KONCA.</div>
     </div>
   </div>`);
   const go = async () => {
@@ -109,7 +109,7 @@ const SCREENS = () => ({
 });
 function route() {
   const r = S.room;
-  if (!r) return joinScreen('Soba je bila zaprta.');
+  if (!r) return joinScreen('Ta soba ne obstaja več.');
   let key = r.phase + ':' + r.step;
   if (r.phase === 'slot') key += ':' + (r.data?.slot?.twist || '');
   if (r.phase === 'reveal' || r.phase === 'done') key = 'reveal:' + (isRevealed() ? 'y' : 'n');
@@ -150,7 +150,7 @@ function lobby() {
       <div style="font-size:20px;line-height:1.35;max-width:320px">${esc(TAGLINE)}</div>
       <div class="label pulse">ČAKAMO OSTALE</div>
     </div>
-    <div class="foot">VSE JE ANONIMNO. TVOJ TELEFON JE SAMO KONTROLER.</div>
+    <div class="foot">TELEFON JE TVOJ KONTROLER. GLEJ PROJEKTOR.</div>
   </div>`);
 }
 
@@ -159,7 +159,7 @@ function scenes() {
   let mine = [...(S.me?.scenes || [])];
   html(`<div class="phone">
     ${header()}
-    <div><h1>V kateri sceni živiš?</h1><div class="muted" style="font-size:15px;margin-top:4px">Izberi vsaj 3 stvari, ki te zares zanimajo. Lahko tudi več. Tudi če niso »resne«.</div></div>
+    <div><h1>Kaj te zanima?</h1><div class="muted" style="font-size:15px;margin-top:4px">Izberi vsaj tri. Lahko več. Tudi stvari, ki niso »resne«.</div></div>
     <div class="scenes" id="grid"></div>
     <div class="bottom"><div class="label" id="st"></div></div>
   </div>`);
@@ -187,7 +187,7 @@ function pains() {
     ${header()}
     <h1>Kaj ti manjka? Kaj te jezi?</h1>
     <div class="think">
-      <div class="label">POMISLI NA</div>
+      <div class="label">POMISLI</div>
       ${PROMPTS.map((p, i) => `<div class="think-row"><span class="think-n">${i + 1}</span><span>${esc(p.q)}</span></div>`).join('')}
     </div>
     <label class="sr" for="pb">Tvoj problem</label>
@@ -197,7 +197,7 @@ function pains() {
     <div id="mine"></div>
     <div class="between" style="margin-top:10px"><div class="label">JEZI TUDI TEBE?</div><div class="label" id="pos"></div></div>
     <div id="deck"></div>
-    <div class="foot">ISTI »TUDI MENE« = VEČJA MOŽNOST, DA STE NA KONCU V ISTI EKIPI.</div>
+    <div class="foot">KOGAR JEZI ISTO, BO VERJETNEJE V ISTI EKIPI.</div>
   </div>`);
   $('#send').onclick = async () => {
     const body = $('#pb').value.trim();
@@ -207,7 +207,7 @@ function pains() {
       await S.api.addProblem(S.code, 'pain', body);
       $('#pb').value = '';
       buzz();
-      flash($('#ok'), '✓ NA ZIDU. NAPIŠI ŠE ENEGA, ČE GA IMAŠ.');
+      flash($('#ok'), '✓ NA ZIDU. IMAŠ ŠE ENEGA?');
     } catch (e) { alert(e.message); }
     $('#send').disabled = false;
     cardId = null;
@@ -257,8 +257,8 @@ function worst() {
       ${header('PIŠI')}
       <div class="label">TVOJ PROBLEM</div>
       <div class="quote">${esc(p?.body || 'Izberi katerikoli problem z zidu.')}</div>
-      <h1 style="font-size:30px">Napiši NAJSLABŠO možno aplikacijo za ta problem.</h1>
-      <div class="muted" style="font-size:15px">Čim bolj neuporabno, nadležno, nevarno za živce. Bolj butasto = bolje.</div>
+      <h1 style="font-size:30px">Izmisli si najslabšo aplikacijo za ta problem.</h1>
+      <div class="muted" style="font-size:15px">Neuporabna, nadležna, živčna. Bolj butasta, boljša.</div>
       <label class="sr" for="wb">Najslabša ideja</label>
       <textarea id="wb" class="field" maxlength="200" placeholder="Npr. app, ki te vsakih 5 minut zbudi, da preveri, ali spiš."></textarea>
       <button class="btn" id="send">ODDAJ GROZOTO</button>
@@ -277,7 +277,7 @@ function worst() {
       $('#wb').value = '';
       $('#send').disabled = false;
       buzz();
-      flash($('#ok'), '✓ ODDANO. LAHKO NAPIŠEŠ ŠE ENO.');
+      flash($('#ok'), '✓ ODDANO. ŠE ENO?');
       drawMine();
     };
     drawMine();
@@ -286,7 +286,7 @@ function worst() {
   if (r.step === 1) {
     html(`<div class="phone">
       ${header('GLASUJ')}
-      <h1>Katera je najbolj smešna?</h1>
+      <h1>Katera je najslabša?</h1>
       <div class="between"><div class="muted" style="font-size:15px">Imaš 3 glasove. Svojih ne vidiš.</div><div class="label acc" id="left"></div></div>
       <div class="list" id="list"></div>
     </div>`);
@@ -311,17 +311,17 @@ function worst() {
     };
     return scr;
   }
-  if (r.step === 2) return waitScreen('GLEJ<br>PROJEKTOR', 'Razglašamo najbolj grozne ideje.');
+  if (r.step === 2) return waitScreen('GLEJ<br>PROJEKTOR', 'Na odru so najslabše ideje razreda.');
 
   // step 3: obrni. Vsak dobi tujo grozoto; po oddaji samodejno naslednjo, ki je še ni obrnil.
   html(`<div class="phone">
     ${header('OBRNI')}
-    <div class="between"><div class="label">GROZOTA, KI JO OBRAČAŠ</div><button class="linkbtn" id="other">PRESKOČI ↻</button></div>
+    <div class="between"><div class="label">TUJA GROZOTA</div><button class="linkbtn" id="other">DRUGA ↻</button></div>
     <div class="quote strike-wrap"><div id="wtxt">…</div><div class="label" id="wprob" style="margin-top:6px"></div></div>
-    <h1 style="font-size:28px">Kaj je v njej skrito dobrega? Obrni jo v resno aplikacijo.</h1>
+    <h1 style="font-size:28px">Kaj je v njej dobrega? Naredi iz nje resno aplikacijo.</h1>
     <label class="sr" for="fb">Obrnjena ideja</label>
     <textarea id="fb" class="field" maxlength="200" placeholder="Aplikacija, ki …"></textarea>
-    <button class="btn" id="send">ODDAJ OBRAT</button>
+    <button class="btn" id="send">ODDAJ</button>
     <div class="label acc" id="ok"></div>
     <div id="mine"></div>
   </div>`);
@@ -354,7 +354,7 @@ function worst() {
     $('#fb').value = '';
     $('#send').disabled = false;
     buzz();
-    flash($('#ok'), from ? `✓ OBRNIL SI »${short(from.body, 40)}«. TU JE NASLEDNJA.` : '✓ ODDANO.');
+    flash($('#ok'), from ? `✓ »${short(from.body, 40)}« JE OBRNJENA. TU JE NASLEDNJA.` : '✓ ODDANO.');
     pickOne();
   };
 }
@@ -362,25 +362,25 @@ function worst() {
 // ------------------------------------------------------------ 4 slot
 function slot() {
   const s = S.room.data?.slot;
-  if (!S.room.step || !s) return waitScreen('SLOT<br>MACHINE', 'Glej projektor. Mojster bo zavrtel kolesa.');
+  if (!S.room.step || !s) return waitScreen('ENOROKI<br>BANDIT', 'Glej projektor. Kolesa se bodo zavrtela.');
   const round = S.room.step;
   html(`<div class="phone">
     ${header(`VRTLJAJ ${round} / 4`)}
     <div class="slotcard">
       <div><span class="label">PROBLEM</span><div>${esc(s.problem)}</div></div>
-      <div><span class="label">ZA SCENO</span><div class="acc">${esc(s.sceneLabel)}</div></div>
+      <div><span class="label">SCENA</span><div class="acc">${esc(s.sceneLabel)}</div></div>
       <div><span class="label">TWIST</span><div class="twist">${esc(s.twist)}</div></div>
     </div>
-    <h1 style="font-size:28px">Kakšna aplikacija bi to bila?</h1>
+    <h1 style="font-size:28px">Kakšna aplikacija je to?</h1>
     <label class="sr" for="sb">Ideja</label>
     <textarea id="sb" class="field" maxlength="200" placeholder="Aplikacija, ki …"></textarea>
     <button class="btn" id="send">ODDAJ</button>
-    <div class="label acc" id="ok">90 SEKUND. NE RAZMIŠLJAJ PREVEČ.</div>
+    <div class="label acc" id="ok">90 SEKUND. PRVA IDEJA JE DOVOLJ DOBRA.</div>
     <div id="mine"></div>
   </div>`);
   const drawMine = async () => {
     const mine = (await S.api.ideas(S.code)).filter((i) => i.author === uid() && i.kind === 'slot');
-    $('#mine').innerHTML = mineList('TVOJE SLOT IDEJE', mine.slice().reverse().map((i) => ({ body: i.body, ctx: `VRTLJAJ ${i.meta?.round || '?'} · ${esc(i.meta?.sceneLabel || '')} · ${esc(i.meta?.twist || '')}` })));
+    $('#mine').innerHTML = mineList('TVOJE IDEJE Z BANDITA', mine.slice().reverse().map((i) => ({ body: i.body, ctx: `VRTLJAJ ${i.meta?.round || '?'} · ${esc(i.meta?.sceneLabel || '')} · ${esc(i.meta?.twist || '')}` })));
   };
   $('#send').onclick = async () => {
     const body = $('#sb').value.trim();
@@ -390,7 +390,7 @@ function slot() {
     $('#sb').value = '';
     $('#send').disabled = false;
     buzz();
-    flash($('#ok'), '✓ ODDANO. ČE IMAŠ ŠE ENO, DAJ.');
+    flash($('#ok'), '✓ ODDANO. ŠE ENO?');
     drawMine();
   };
   drawMine();
@@ -408,7 +408,7 @@ function shark() {
       <div class="left-box"><span class="label acc" style="font-size:11px">OSTANE</span><b id="left"></b></div>
     </div>
     <div class="list" id="rows" style="gap:6px"></div>
-    <div class="foot bottom">SVOJIH IDEJ NE MOREŠ. KAMOR VLOŽIŠ, TJA TE VLEČE PRI UJEMANJU.</div>
+    <div class="foot bottom">V SVOJE IDEJE NE MOREŠ VLAGATI. KAMOR VLOŽIŠ, TJA TE POTEGNE.</div>
   </div>`);
   const used = () => Object.values(invest).reduce((a, b) => a + b, 0);
   const draw = () => {
@@ -416,7 +416,7 @@ function shark() {
     $('#rows').innerHTML = list.length ? list.map((i) => {
       const v = invest[i.id] || 0;
       const ctx = i.kind === 'flip' ? `IZ GROZOTE: <s>${esc(short(i.meta?.worst || '', 50))}</s>`
-        : i.kind === 'slot' ? `SLOT: ${esc(short(i.meta?.problem || '', 34))} · ${esc(i.meta?.sceneLabel || '')} · ${esc(i.meta?.twist || '')}` : 'IDEJA';
+        : i.kind === 'slot' ? `BANDIT: ${esc(short(i.meta?.problem || '', 34))} · ${esc(i.meta?.sceneLabel || '')} · ${esc(i.meta?.twist || '')}` : 'IDEJA';
       return `<div class="inv ${v ? 'on' : ''}"><div class="t"><div>${esc(i.body)}</div><div class="pick-ctx">${ctx}</div></div>
         <div class="ctl"><button data-id="${i.id}" data-d="${INVEST_STEP}" aria-label="Vloži več">+</button><div class="v">${v ? v + ' €' : '–'}</div><button data-id="${i.id}" data-d="-${INVEST_STEP}" aria-label="Vloži manj">−</button></div></div>`;
     }).join('') : '<div class="muted">Ni še idej.</div>';
@@ -486,14 +486,14 @@ function vibe() {
 function forging() {
   html(`<div class="phone"><div class="center">
     <div class="label">7 / 8 · KOVANJE</div>
-    <div class="cond pulse acc" style="font-size:64px;font-weight:800;line-height:1">KUJEMO<br>SKUPINE</div>
-    <div class="muted" style="font-size:18px">Scene, problemi, tvoje investicije in vibe. Brez vlog. Skupaj gredo ljudje, ki jih zanimajo iste stvari.</div>
+    <div class="cond pulse acc" style="font-size:64px;font-weight:800;line-height:1">KUJEMO<br>EKIPE</div>
+    <div class="muted" style="font-size:18px">Skupaj pridejo ljudje, ki jih zanimajo iste stvari. Brez vlog.</div>
   </div></div>`);
 }
 function noGroup() {
   html(`<div class="phone"><div class="center">
-    <div class="cond" style="font-size:48px;font-weight:800;line-height:1">NISI V SKUPINI</div>
-    <div class="muted" style="font-size:18px">Pridružil si se po kovanju. Dvigni roko, Mojster te bo dodal.</div>
+    <div class="cond" style="font-size:48px;font-weight:800;line-height:1">NISI V EKIPI</div>
+    <div class="muted" style="font-size:18px">Ekipe so bile skovane pred tvojim prihodom. Dvigni roko, Mojster te doda.</div>
   </div></div>`);
 }
 
@@ -512,13 +512,13 @@ function groupVote(kind) {
   const cfg = kind === 'idea'
     ? { sub: '', limit: 3, title: 'Katero idejo boste gradili?', help: 'Na vrhu so ideje, v katere ste največ vložili. Dodajte svoje in glasujte.', ph: 'Dodaj idejo …', max: 200, top: 'chips' }
     : kind === 'name'
-      ? { sub: '', limit: 2, title: 'Kako se boste imenovali?', help: 'Ime ekipe ali aplikacije. Butasto je dovoljeno.', ph: 'Predlagaj ime …', max: 30, top: 'seed', names: true }
+      ? { sub: '', limit: 2, title: 'Kako vam bo ime?', help: 'Ime ekipe ali aplikacije. Butasto je dovoljeno.', ph: 'Predlagaj ime …', max: 30, top: 'seed', names: true }
       : { sub: `KARTICA ${S.room.step + 1} / 4`, limit: 1, title: card.q, help: 'Vsak napiše svoj odgovor. Glasuj za najboljšega.', ph: card.hint, max: 160, top: 'seed', tag: card.tag };
   html(`<div class="phone">
     ${header(cfg.sub)}
     ${cfg.top === 'chips'
-      ? `<div class="box" style="padding:12px;display:flex;flex-direction:column;gap:8px"><div class="between"><div class="label acc">ANONIMNA SKUPINA</div><div class="label" id="sz"></div></div><div class="chips" id="chips"></div></div>`
-      : `<div class="seedbox"><div class="label acc">VAŠE SEME</div><div style="font-size:16px;line-height:1.3;font-weight:500" id="seed">…</div></div>`}
+      ? `<div class="box" style="padding:12px;display:flex;flex-direction:column;gap:8px"><div class="between"><div class="label acc">ANONIMNA EKIPA</div><div class="label" id="sz"></div></div><div class="chips" id="chips"></div></div>`
+      : `<div class="seedbox"><div class="label acc">VAŠA IDEJA</div><div style="font-size:16px;line-height:1.3;font-weight:500" id="seed">…</div></div>`}
     <div>${cfg.tag ? `<div class="label orange" style="margin-bottom:4px">${cfg.tag}</div>` : ''}<h1 style="font-size:${cfg.tag ? 28 : 32}px">${esc(cfg.title)}</h1><div class="muted" style="font-size:15px;margin-top:4px">${cfg.help}</div></div>
     <div class="row">
       <label class="sr" for="gi">Predlog</label>
@@ -583,7 +583,7 @@ function revealScreen() {
     html(`<div class="phone"><div class="center">
       <div class="label">8 / 8 · RAZKRITJE</div>
       <div class="cond pulse acc" style="font-size:64px;font-weight:800;line-height:1">GLEJ<br>PROJEKTOR</div>
-      <div class="muted" style="font-size:18px">Številke se razkrivajo ena za drugo. Tvoja pride.</div>
+      <div class="muted" style="font-size:18px">Številke prihajajo po vrsti. Tvoja tudi.</div>
     </div></div>`);
     return;
   }
@@ -600,16 +600,16 @@ function revealScreen() {
       html(`<div class="phone" style="background:var(--acc);color:var(--bg)">
         <div class="between"><span class="label" style="color:var(--bg)">8 / 8 · RAZKRITJE</span><span class="label" style="color:var(--bg)">${g.members?.length ? plSl(g.members.length,'ČLAN','ČLANA','ČLANI','ČLANOV') : ''}</span></div>
         <div class="center" style="gap:6px;flex:0">
-          <div class="label" style="letter-spacing:.12em;color:var(--bg)">TVOJA SKUPINA</div>
+          <div class="label" style="letter-spacing:.12em;color:var(--bg)">TVOJA EKIPA</div>
           <div class="big-num">${g.no}</div>
-          <div class="cond" style="font-size:40px;font-weight:800;line-height:1">${esc(g.name || 'SKUPINA ' + g.no)}</div>
+          <div class="cond" style="font-size:40px;font-weight:800;line-height:1">${esc(g.name || 'EKIPA ' + g.no)}</div>
         </div>
         <p style="margin:0;text-align:center;font-size:18px;line-height:1.35;font-weight:500">Dvigni telefon nad glavo. Poišči ${find} ${g.no}.</p>
         <div style="--hot:1;background:var(--bg);color:var(--paper);padding:14px;display:flex;flex-direction:column;gap:8px">
-          <div class="label acc" style="font-size:11px">VAŠE SEME</div>
-          <div style="font-size:17px;line-height:1.3">${esc(g.seed || 'Seme izberete skupaj.')}</div>
+          <div class="label acc" style="font-size:11px">VAŠA IDEJA</div>
+          <div style="font-size:17px;line-height:1.3">${esc(g.seed || 'Idejo izberete skupaj.')}</div>
           ${CARDS.filter((c) => cv[c.id]).map((c) => `<div><span class="label" style="font-size:10px">${c.tag}</span><div style="font-size:15px;line-height:1.3">${esc(cv[c.id])}</div></div>`).join('')}
-          ${g.ambition != null ? `<div class="label" style="font-size:11px;margin-top:4px">STOPNJA (VIDITE SAMO VI): ${AMBITION_LABEL[g.ambition] || ''}</div>` : ''}
+          ${g.ambition != null ? `<div class="label" style="font-size:11px;margin-top:4px">NAČIN (VIDITE SAMO VI): ${AMBITION_LABEL[g.ambition] || ''}</div>` : ''}
         </div>
       </div>`);
     },

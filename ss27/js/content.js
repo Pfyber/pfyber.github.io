@@ -9,7 +9,7 @@ export function season() {
   return `${String(y).slice(2)}/${String(y + 1).slice(2)}`;
 }
 
-export const TAGLINE = `Leto ${TITLE_YEAR}. AI napiše vso kodo. Edino, kar je še redko, je dober problem.`;
+export const TAGLINE = `Leto ${TITLE_YEAR}. Kodo piše AI. Dobri problemi so postali redkost.`;
 
 // Trajanje v sekundah
 export const DURATION = {
@@ -28,14 +28,14 @@ export const DURATION = {
 
 // Nivoji (za trak na vrhu in lobby)
 export const LEVELS = [
-  { id: 'scenes', n: '01', t: 'SCENE', d: 'Vsaj 3 stvari, ki te zanimajo.' },
-  { id: 'pains', n: '02', t: 'LOV NA BOLEČINO', d: 'Kaj jezi tebe, domače, tvojo sceno.' },
-  { id: 'worst', n: '03', t: 'NAJSLABŠA IDEJA', d: 'Grozna app. Potem jo obrneš.' },
-  { id: 'slot', n: '04', t: 'SLOT MACHINE', d: 'Problem × scena × twist.' },
-  { id: 'shark', n: '05', t: 'SHARK TANK', d: '1000 € vložiš v ideje.' },
-  { id: 'vibe', n: '06', t: 'VIBE CHECK', d: '6 iskrenih vprašanj.' },
-  { id: 'groups', n: '07', t: 'STARTUP V 12 MIN', d: 'Anonimna skupina, seme, kartice.' },
-  { id: 'reveal', n: '08', t: 'RAZKRITJE', d: 'Številka. Poišči svoje.' },
+  { id: 'scenes', n: '01', t: 'SCENE', d: 'Kaj te zanima. Vsaj tri stvari.' },
+  { id: 'pains', n: '02', t: 'LOV NA PROBLEME', d: 'Kaj jezi tebe in tvoje ljudi.' },
+  { id: 'worst', n: '03', t: 'NAJSLABŠA IDEJA', d: 'Najprej grozna aplikacija. Potem jo popraviš.' },
+  { id: 'slot', n: '04', t: 'ENOROKI BANDIT', d: 'Problem + scena + twist = ideja.' },
+  { id: 'shark', n: '05', t: 'SHARK TANK', d: '1000 € navideznega denarja za ideje.' },
+  { id: 'vibe', n: '06', t: 'VIBE CHECK', d: 'Šest vprašanj. Iskreno.' },
+  { id: 'groups', n: '07', t: 'STARTUP V 12 MIN', d: 'Anonimna ekipa: ideja, kartice, ime.' },
+  { id: 'reveal', n: '08', t: 'RAZKRITJE', d: 'Dobiš številko. Najdeš ekipo.' },
 ];
 export function levelIndex(phase) {
   return ({ lobby: 0, scenes: 1, pains: 2, worst: 3, slot: 4, shark: 5, vibe: 6, match: 7, g_seed: 7, g_canvas: 7, g_name: 7, reveal: 8, done: 8 })[phase] ?? 0;
@@ -44,7 +44,7 @@ export function levelIndex(phase) {
 export const LEVEL_COLORS = ['#C6F432', '#6EA8FF', '#FF7A4D', '#FF6FB5', '#FFD23F', '#3DDC97', '#B69CFF', '#4FE3DD', '#C6F432'];
 // temnejša različica barve za besedilo na belih karticah
 export const LEVEL_INK = ['#4C6B00', '#1E4FCC', '#C23A0E', '#C2186E', '#8A6500', '#0E7A4C', '#5B3CC4', '#0B7F7A', '#4C6B00'];
-export const LEVEL_NAME = { scenes: 'SCENE', pains: 'LOV NA BOLEČINO', worst: 'NAJSLABŠA IDEJA', slot: 'SLOT MACHINE', shark: 'SHARK TANK', vibe: 'VIBE CHECK', match: 'KOVANJE', g_seed: 'SEME', g_canvas: 'STARTUP KARTICE', g_name: 'IME', reveal: 'RAZKRITJE', done: 'KONEC' };
+export const LEVEL_NAME = { scenes: 'SCENE', pains: 'LOV NA PROBLEME', worst: 'NAJSLABŠA IDEJA', slot: 'ENOROKI BANDIT', shark: 'SHARK TANK', vibe: 'VIBE CHECK', match: 'KOVANJE EKIP', g_seed: 'IDEJA', g_canvas: 'KARTICE', g_name: 'IME', reveal: 'RAZKRITJE', done: 'KONEC' };
 
 // Scene (strasti). Vsaj 3 na osebo, brez zgornje meje.
 export const SCENES = [
@@ -65,80 +65,80 @@ export const SCENES = [
   { id: 'fashion', label: 'Moda in lepota' },
   { id: 'anime', label: 'Anime in manga' },
   { id: 'film', label: 'Filmi in serije' },
-  { id: 'social', label: 'TikTok in Insta' },
+  { id: 'social', label: 'Družbena omrežja' },
   { id: 'photo', label: 'Foto in video' },
   { id: 'art', label: 'Umetnost in dizajn' },
   { id: 'dance', label: 'Ples' },
   { id: 'boardgames', label: 'Družabne igre' },
   { id: 'tech', label: 'Tech in hardware' },
-  { id: 'diy', label: 'Delavnica in DIY' },
+  { id: 'diy', label: 'Naredi sam' },
   { id: 'money', label: 'Denar in posel' },
   { id: 'school', label: 'Šola in učenje' },
   { id: 'planet', label: 'Okolje in podnebje' },
   { id: 'helping', label: 'Pomoč drugim' },
-  { id: 'home', label: 'Družina in dom' },
+  { id: 'home', label: 'Dom in družina' },
   { id: 'village', label: 'Kmetija in podeželje' },
 ];
 export const sceneById = Object.fromEntries(SCENES.map((s) => [s.id, s]));
 
 // Vprašanja za razmislek pri lovu na bolečino (vidna vsa naenkrat).
 export const PROMPTS = [
-  { id: 'time', q: 'Kaj ti je ta teden vzelo preveč časa?' },
-  { id: 'why', q: 'Kdaj si zadnjič pomislil »zakaj tega ni«?' },
-  { id: 'hard', q: 'Kaj doma, v šoli ali v tvoji sceni vsi še vedno delajo na težji način?' },
-  { id: 'pay', q: 'Za kaj bi takoj dal 5 €, da bi kdo rešil?' },
+  { id: 'time', q: 'Kaj ti je ta teden pojedlo največ časa?' },
+  { id: 'why', q: 'Kdaj si nazadnje pomislil: »Zakaj tega še ni?«' },
+  { id: 'hard', q: 'Kaj se doma, v šoli ali v tvoji sceni še vedno dela na težji način?' },
+  { id: 'pay', q: 'Za kaj bi takoj dal 5 €, samo da je rešeno?' },
 ];
 
 // Twisti za slot machine
 export const TWISTS = [
-  'za babice in dedke', 'kot igra', 'brez zaslona', 'z ESP32 senzorjem', 'za 10 € na leto', 'za tvoj razred',
-  'z AI, ki se pogovarja', 'za lokalno podjetje', 'v enem kliku', 'za starše', 'kot Discord bot', 'ki deluje brez interneta',
-  'za ljudi, ki sovražijo telefone', 'kot naročnina', 'z zemljevidom', 'ki te nagradi',
+  'za babico in dedka', 'kot igra', 'brez zaslona', 'z ESP32 senzorjem', 'za 10 € na leto', 'samo za tvoj razred',
+  'z AI sogovornikom', 'za lokalno podjetje', 'z enim samim gumbom', 'za starše', 'kot Discord bot', 'brez interneta',
+  'za ljudi, ki sovražijo telefone', 'na naročnino', 'z zemljevidom', 'z nagradami',
 ];
 
 // Vibe check: 6 vprašanj. c = komentar Mojstra, {p} = odstotek.
 export const QUESTIONS = [
   {
-    id: 'ambition', tag: 'ISKRENO', q: 'Kaj hočeš od RPS?',
-    o: ['Samo opraviti. Brez drame.', 'Nekaj, kar res dela.', 'Pravi produkt ali startup.'],
-    c: ['{p} % hoče samo opraviti. Iskrenost cenimo.', '{p} % hoče nekaj, kar dela. Dober plan.', '{p} % gre na polno. Pazi se, POPRI.'],
+    id: 'ambition', tag: 'ISKRENO', q: 'Kaj pričakuješ od RPS?',
+    o: ['Da ga opravim. Brez drame.', 'Projekt, ki res deluje.', 'Pravi produkt. Morda startup.'],
+    c: ['{p} % bi ga samo opravilo. Zabeleženo brez obsojanja.', '{p} % hoče nekaj, kar deluje. Razumen plan.', '{p} % gre na vse ali nič. Vlagatelji so pozorni.'],
   },
   {
-    id: 'rhythm', tag: 'RITEM', q: 'Kdaj si najbolj produktiven?',
-    o: ['Zjutraj ob kavi', 'Popoldne po šoli', 'Po polnoči', 'Ko me nekdo potisne'],
-    c: ['{p} % je jutranjih ptic. Redka vrsta.', '{p} % dela popoldne. Normalni ljudje.', '{p} % je nočnih sov. Starši, oprostite.', '{p} % rabi brco. Učitelj si je zapisal.'],
+    id: 'rhythm', tag: 'RITEM', q: 'Kdaj ti delo najbolj steče?',
+    o: ['Zjutraj', 'Popoldne', 'Po polnoči', 'Ko mi gori pod nogami'],
+    c: ['{p} % je jutranjih ptic. Redka vrsta.', '{p} % dela popoldne. Statistično normalno.', '{p} % dela po polnoči. Starši so obveščeni. (Niso.)', '{p} % potrebuje rok. Rok bo.'],
   },
   {
-    id: 'deadline', tag: 'ROK JE JUTRI', q: 'App ne dela. Oddaja je ob 8:00. Kaj narediš?',
-    o: ['Prompt do treh zjutraj', 'Polepšam dizajn, da ne opazijo', 'Pokličem stranko in kupim čas', 'Grem spat. Jutri je nov dan.'],
-    c: ['{p} % bo promptalo do treh zjutraj. Tokeni se že bojijo.', '{p} % bi problem rešilo z lepšim gumbom. Klasika.', '{p} % bi stranki prodalo zgodbo. Bodoči direktorji.', '{p} % gre spat. Zdravo, a nevarno.'],
+    id: 'deadline', tag: 'ROK JE JUTRI', q: 'Aplikacija ne dela, oddaja je ob 8.00. Kaj narediš?',
+    o: ['Promptam do treh zjutraj', 'Polepšam dizajn, morda ne opazijo', 'Pišem stranki in kupim čas', 'Grem spat. Jutri je nov dan.'],
+    c: ['{p} % bi promptalo do treh. Tokeni se že tresejo.', '{p} % bi problem rešilo z lepšim gumbom. Klasika.', '{p} % bi kupilo čas. Rojeni direktorji.', '{p} % gre spat. Zdravo. Tvegano.'],
   },
   {
-    id: 'chat', tag: 'SKUPINSKI KLEPET', q: 'V skupinskem klepetu …',
-    o: ['Odgovorim v 5 minutah', 'Odgovorim do večera', 'Vidim, ne odgovorim', 'Imam utišano od 2023'],
-    c: ['{p} % odgovori v 5 minutah. Res?', '{p} % odgovori do večera. Sprejemljivo.', '{p} % vidi in ne odgovori. Vemo.', '{p} % ima utišano od 2023. Legende.'],
+    id: 'chat', tag: 'SKUPINSKI KLEPET', q: 'Ko ti ekipa piše …',
+    o: ['odgovorim v 5 minutah', 'odgovorim do večera', 'preberem in pozabim', 'imam utišano od 2023'],
+    c: ['{p} % odgovori v 5 minutah. Domnevno.', '{p} % odgovori do večera. Sprejemljivo.', '{p} % prebere in pozabi. Sistem si je zapomnil.', '{p} % ima utišano od 2023. Legende.'],
   },
   {
-    id: 'slacker', tag: 'DRAMA', q: 'Nekdo v ekipi ne dela nič. Ti:',
+    id: 'slacker', tag: 'DRAMA', q: 'Nekdo v ekipi ne dela nič. Kaj narediš?',
     o: ['Naredim namesto njega', 'Povem mu naravnost', 'Povem učitelju', 'Ta nekdo sem jaz'],
-    c: ['{p} % bi delalo namesto drugih. Pazite nase.', '{p} % pove naravnost. Drama zagotovljena.', '{p} % gre k učitelju. Učitelj je to opazil.', '{p} % priznava, da so oni ta nekdo. Hvala za iskrenost.'],
+    c: ['{p} % bi delalo za druge. Pazite nase.', '{p} % pove naravnost. Spoštovanje.', '{p} % gre k učitelju. Učitelj kima.', '{p} % je ta nekdo. Hvala za iskrenost.'],
   },
   {
-    id: 'mascot', tag: 'NAJPOMEMBNEJŠE', q: 'Maskota vašega projekta bi bila:',
-    o: ['Mačka', 'Robot', 'Krompir', 'Ne rabimo maskote. Smo resni.'],
-    c: ['{p} % hoče mačko. Internet se strinja.', '{p} % hoče robota. Predvidljivo.', '{p} % hoče krompir. Spoštovanje.', '{p} % je resnih. Dolgočasno, a OK.'],
+    id: 'mascot', tag: 'NAJPOMEMBNEJŠE VPRAŠANJE', q: 'Maskota vašega projekta je:',
+    o: ['Mačka', 'Robot', 'Krompir', 'Brez maskote. Resni smo.'],
+    c: ['{p} % izbere mačko. Internet odobrava.', '{p} % izbere robota. Predvidljivo.', '{p} % izbere krompir. Spoštovanje.', '{p} % je resnih. Zabeleženo.'],
   },
 ];
 
-// Startup kartice v skupini
+// Startup kartice v ekipi
 export const CARDS = [
-  { id: 'who', tag: 'KDO', q: 'Kdo točno to rabi? Ena konkretna oseba.', hint: 'Npr. 17-letni gamer, ki igra ranked vsak večer' },
-  { id: 'today', tag: 'KAKO DANES', q: 'Kako to ta oseba rešuje danes?', hint: 'Npr. išče soigralce na Discordu in upa na najboljše' },
-  { id: 'mvp', tag: 'NAJMANJŠA VERZIJA', q: 'Kaj je najmanjša verzija, ki jo naredite v 2 tednih?', hint: 'Npr. spletna stran z enim obrazcem in seznamom' },
-  { id: 'pay', tag: 'ZAKAJ 10 €/LETO', q: 'Zakaj bi kdo za to plačal 10 € na leto?', hint: 'Npr. ker mu prihrani eno uro na teden' },
+  { id: 'who', tag: 'KDO', q: 'Kdo točno to potrebuje? Ena konkretna oseba.', hint: 'Npr. 17-letni gamer, ki vsak večer igra ranked' },
+  { id: 'today', tag: 'KAKO ZDAJ', q: 'Kako ta oseba to rešuje danes?', hint: 'Npr. soigralce išče na Discordu in upa na najboljše' },
+  { id: 'mvp', tag: 'PRVA VERZIJA', q: 'Kaj je najmanjša verzija, ki jo naredite v dveh tednih?', hint: 'Npr. stran z enim obrazcem in seznamom' },
+  { id: 'pay', tag: '10 € NA LETO', q: 'Zakaj bi kdo za to plačal 10 € na leto?', hint: 'Npr. ker mu vsak teden prihrani eno uro' },
 ];
 
-export const AMBITION_LABEL = ['VARČNI NAČIN', 'SOLIDNO', 'FULL SEND'];
+export const AMBITION_LABEL = ['VARČNI NAČIN', 'SOLIDNO', 'NA POLNO'];
 export const BAR_COLORS = ['#1A1530', '#2F5BD9', '#D61F7C', '#E2571E'];
 export const INVEST_TOTAL = 1000;
 export const INVEST_STEP = 100;

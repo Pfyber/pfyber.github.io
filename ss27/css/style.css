@@ -251,3 +251,5 @@ table.sum td.muted { opacity: 1; color: rgba(26, 21, 48, .7); }
 .timerpill .label { color: var(--acc) !important; }
 .timerpill #ht { font-size: 72px; line-height: 1; color: var(--paper); }
 #ok:not(:empty) { align-self: flex-start; background: var(--ink); color: var(--acc); padding: 7px 14px; border-radius: 99px; letter-spacing: .04em; }
+.host-tools #mus { background: var(--ink); color: var(--acc); }
+.host-tools #mus.off { background: var(--paper); color: var(--ink); text-decoration: line-through; }
