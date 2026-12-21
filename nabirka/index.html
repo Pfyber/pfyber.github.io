@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nabirka, stenska slika</title>
+<meta name="description" content="Koledar nabiranja za Slovenijo: narisane užitne rastline, plodovi in gobe po mesecih, z dvojniki in recepti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Črna šolska stenska slika: črna podlaga, narisane rastline, bel napis. Podrobnosti so na svetlem papirju (ponoči temnem). */
+:root{color-scheme:light dark;--k:#171c19;--k2:#232a25;--w:#f4f1e6;--m:#b4bbae;--red:#ff7a66;--gr:#a8c869;
+--pg:light-dark(#ffffff,#1d231f);--ink:light-dark(#1b211d,#eeebdf);--soft:light-dark(#5a635b,#aab2a5);--ln:light-dark(#dcdfd6,#39423b);--bad:light-dark(#b3241a,#ff8d7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--k);color:var(--w);font:17px/1.42 'Alegreya Sans','Gill Sans',Calibri,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;margin:0;line-height:1.08;font-weight:700}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+i{font-family:Alegreya,Georgia,serif}
+svg{display:block}
+:focus-visible{outline:2px solid var(--gr);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.rod{height:9px;background:linear-gradient(#c79a63,#8a5d31 55%,#5f3d1e)}
+#wall{max-width:1240px;margin:0 auto;padding:0 max(3vw,10px);min-height:min(calc(100svh - 18px),960px);display:flex;flex-direction:column}
+nav{display:flex;gap:2px;justify-content:space-between;align-items:center;font-size:16px}
+nav a{color:var(--w);text-decoration:none;padding:11px 6px;min-height:44px}
+nav a:hover{color:var(--gr)}
+.ttl{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
+.ttl h1{font-size:clamp(38px,10vw,56px);line-height:1}
+.ttl button{height:48px;font-size:30px;font-family:Alegreya,serif}
+#yr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:4px 0 2px}
+#yr button{height:44px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:14px;line-height:1.3;color:var(--m)}
+#yr span{width:100%;background:#4c6a3c;border-radius:2px 2px 0 0}
+#yr [aria-current]{color:var(--w);font-weight:700}#yr [aria-current] span{background:var(--gr)}
+#ft{display:flex;gap:4px;justify-content:center}
+#ft button{padding:0 7px;min-height:40px;color:var(--m)}
+#ft [aria-pressed=true]{color:var(--w);text-decoration:underline;text-decoration-color:var(--gr);text-decoration-thickness:2px;text-underline-offset:5px}
+#wall{touch-action:pan-y pinch-zoom;overflow-x:clip}
+#plate{flex:1;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);gap:4px;border-top:1px solid #4a544c;border-bottom:1px solid #4a544c;padding:8px 0}
+#plate a{color:inherit;text-decoration:none;display:flex;flex-direction:column;text-align:center;line-height:1.12}
+#plate svg{flex:1 1 0;contain:size;overflow:visible;min-height:54px;width:100%;transition:transform .2s}
+#plate a:hover svg{transform:scale(1.06)}
+#plate b{font-weight:700;font-size:14.5px;margin-top:4px}
+#plate small{font-size:13px;color:var(--m)}
+#plate .dv b{color:var(--red)}
+#note{font-size:14px;color:var(--m);margin:7px 0 9px;text-align:center}
+#note a{color:inherit}
+#note em{font-style:normal;color:var(--red);font-weight:700}
+@media(min-width:700px){#plate{--c:var(--d)!important;gap:14px 10px;grid-auto-rows:minmax(150px,1fr)}#plate b{font-size:18px}#plate small{font-size:15px}}
+</style>
+<div class="rod"></div>
+<div id="wall">
+<nav aria-label="Vodič"><a href="#isci">Išči</a><a href="#dvojniki">Dvojniki</a><a href="#recepti">Recepti</a><a href="#pravila">Pravila</a></nav>
+<div class="ttl"><button id="prev" aria-label="Prejšnji mesec">‹</button><h1 id="mon">December</h1><button id="next" aria-label="Naslednji mesec">›</button></div>
+<div id="yr" role="group" aria-label="Izberi mesec"></div>
+<div id="ft" role="group" aria-label="Skupina"></div>
+<div id="plate"></div>
+<p id="note"><em>Rdeče ime</em>: vrsta ima strupenega dvojnika. Povleci levo ali desno za drug mesec.<br>Vsebine strokovnjak še ni pregledal. <a href="#pravila">Pred nabiranjem preveri vrsto.</a></p>
+</div>
+<div class="rod"></div>
+
+<style>
+dialog:focus{outline:0}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--pg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#000b}
+@media(min-width:760px){dialog{width:740px;height:min(94vh,1000px);margin:auto;border-radius:6px}}
+.top{position:sticky;top:0;z-index:2;background:var(--k);color:var(--w);display:flex;justify-content:space-between;align-items:center;padding:2px 8px}
+.top button{min-height:44px;padding:0 10px}
+.top div{display:flex}
+.hd{background:var(--k);color:var(--w);display:grid;grid-template-columns:42% 1fr;gap:12px;align-items:center;padding:4px 16px 16px}
+.hd svg{width:100%;height:auto}
+.hd h2{font-size:clamp(28px,8vw,42px);overflow-wrap:break-word}
+.hd p{margin:4px 0 0;color:var(--m)}
+.sb{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:12px;font-size:13px;text-align:center;color:#8d968b;max-width:300px}
+.sb span{border-bottom:4px solid #3a443c}.sb .on{color:var(--w);border-color:var(--gr);font-weight:700}
+.pg{padding:16px 16px 40px}
+.pg h3{font-size:22px;margin:22px 0 6px}.pg h3:first-child{margin-top:0}
+.pg ul,.pg ol{margin:0;padding-left:20px}.pg li{margin:3px 0}.pg p{margin:0 0 8px;max-width:66ch}
+.wn{color:var(--bad);font-weight:500;margin-top:14px!important}
+.cmp{background:var(--k);color:var(--w);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));margin:0 -16px;padding:10px 10px 14px;gap:12px}
+.sp{margin-top:16px}dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:16px 0 18px}dt{font-weight:700}dd{margin:0}
+.cmp.t{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cmp.t div{font-size:14px;hyphens:auto}.cmp.t b{font-size:16px}
+.cmp div{font-size:15px;line-height:1.3}
+.cmp svg{width:100%;max-width:150px;margin:0 auto 6px}
+.cmp b{font:700 18px/1.1 Alegreya,serif;display:block}
+.cmp em{font-style:normal;font-weight:700;display:block;margin:1px 0 4px;color:var(--gr)}.cmp .x em{color:var(--red)}
+details{border-top:1px solid var(--ln)}details:last-of-type{border-bottom:1px solid var(--ln)}
+summary{list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;font-weight:700;font-size:18px}
+summary::-webkit-details-marker{display:none}summary small{font-weight:400;font-size:15px;color:var(--soft);text-align:right}
+.rb{padding-bottom:16px}.g{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-bottom:12px}.g b{text-align:right;white-space:nowrap}
+#q{width:100%;min-height:48px;font-size:18px;border:1px solid var(--soft);border-radius:4px;background:var(--pg);padding:6px 12px;margin-bottom:10px}
+.hit{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;color:inherit;text-decoration:none;border-bottom:1px solid var(--ln);padding:6px 0}
+.hit svg{background:var(--k);border-radius:4px;padding:3px;width:52px}.hit b{font-size:18px}.hit small{display:block;font-size:15px;color:var(--soft)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 6px}.big b{display:block;font:700 38px/1 Alegreya,serif}.big div{font-size:15px;line-height:1.25}
+.sos{background:#b3241a;color:#fff;margin:18px -16px 0;padding:14px 16px}.sos b{font:700 40px/1 Alegreya,serif;float:left;margin-right:14px}
+.pg a:not(.hit){color:inherit}
+</style>
+<dialog id="dlg" tabindex="-1" aria-label="Podrobnosti"></dialog>
+
+<script src="draw.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),dlg=$('dlg');
+const by=Object.fromEntries(S.map(x=>[x.id,x]));
+const slug=s=>s.toLowerCase();
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+let cur=new Date().getMonth(),ft='';
+const inM=(m,f)=>S.filter(x=>x.m.includes(m)&&(f=='all'||(f=='q'?x.q:f?x.t==f||(f=='z'&&x.t=='d'):!x.q)));
+const max=Math.max(...M.map((_,i)=>inM(i,'all').length));
+
+$('yr').innerHTML=M.map((m,i)=>`<button data-i="${i}" aria-label="${m}, ${inM(i,'all').length} vrst"><span style="height:${Math.round(inM(i,'all').length/max*24)}px"></span>${m[0]}</button>`).join('');
+$('ft').innerHTML=[['','Pogosto'],['z','Zelišča'],['p','Plodovi'],['g','Gobe'],['q','Redkejše']].map(([k,n])=>`<button data-f="${k}">${n}</button>`).join('');
+
+function plate(){
+  const L=inM(cur,ft),n=L.length;
+  $('mon').textContent=M[cur];
+  document.querySelectorAll('#yr button').forEach((b,i)=>i==cur?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+  document.querySelectorAll('#ft button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==ft));
+  $('plate').style.setProperty('--c',n<5?2:n<10?3:n<21?4:5);
+  $('plate').style.setProperty('--d',n<4?Math.max(n,2):n<9?4:n<13?5:n<19?6:8);
+  $('plate').innerHTML=L.map(x=>`<a href="#${x.id}" class="${x.x&&x.id!='jurcek'?'dv':''}">${pic(x.id)}<b>${x.n}</b><small>${x.o||x.s}</small></a>`).join('')||`<p>${M[cur]} v tej skupini nima ničesar.</p>`;
+}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+/* menjava meseca: stara plošča zdrsne ven, nova pride z druge strani */
+let busy=false;
+async function go(d,from=0){
+  if(busy)return;busy=true;
+  const p=$('plate'),w=innerWidth,ms=calm.matches?0:150;
+  await p.animate([{transform:`translateX(${from}px)`,opacity:1},{transform:`translateX(${-d*w*.7}px)`,opacity:0}],{duration:ms,easing:'ease-in'}).finished.catch(()=>{});
+  p.style.transform='';cur=(cur+d+12)%12;plate();
+  p.animate([{transform:`translateX(${d*w*.5}px)`,opacity:0},{transform:'none',opacity:1}],{duration:ms*1.3,easing:'ease-out'});
+  busy=false;
+}
+{let x0=0,y0=0,dx=0,on=0;const el=$('wall'),p=$('plate');
+el.addEventListener('touchstart',e=>{on=e.touches.length==1&&!busy?1:0;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
+el.addEventListener('touchmove',e=>{
+  if(!on)return;if(e.touches.length>1){on=0;p.style.transform='';return}
+  dx=e.touches[0].clientX-x0;const dy=e.touches[0].clientY-y0;
+  if(on==1){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){on=0;return}if(Math.abs(dx)<10)return;on=2}
+  p.style.transform=`translateX(${dx}px)`},{passive:true});
+const end=ok=>{if(on==2){if(ok&&Math.abs(dx)>50)go(dx<0?1:-1,dx);else{p.style.transform='';p.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:calm.matches?0:150})}}on=0};
+el.addEventListener('touchend',()=>end(true));el.addEventListener('touchcancel',()=>end(false));}
+
+const fmt=q=>q?String(q).replace('.',','):'';
+const recipe=(id,open)=>{const r=R[id];return `<details ${open?'open':''}><summary>${r.n}<small>${r.y}</small></summary><div class="rb"><div class="g">${r.g.map(([q,u,n])=>`<b>${fmt(q)} ${u}</b><span>${n}</span>`).join('')}</div><ol>${r.s.map(s=>`<li>${s}</li>`).join('')}</ol>${r.w?`<p class="wn">${r.w}</p>`:''}</div></details>`};
+const cmp=x=>`<div class="cmp${x.x.length>1?' t':''}"><div>${pic(x.id)}<b>${x.n}</b><em>užitno</em>${x.own}</div>${x.x.map(d=>`<div class="x">${pic(d[0])}<b>${d[1]}</b><em>${d[3]}</em>${d[4]}</div>`).join('')}</div>`;
+const top_=(l='')=>`<div class="top"><div>${l}</div><button data-close>Zapri</button></div>`;
+const list=a=>`<ul>${a.map(s=>`<li>${s}</li>`).join('')}</ul>`;
+const SOS=`<div class="sos"><b>112</b>Ob sumu na zastrupitev kliči takoj, tudi če se počutiš dobro, in shrani ostanke. Pri najnevarnejših gobah se slabost začne šele po 6 do 24 urah, nato za kratek čas popusti.</div>`;
+
+function species(x){
+  return top_(`<button data-step="-1" aria-label="Prejšnja vrsta">‹ Prej</button><button data-step="1" aria-label="Naslednja vrsta">Naprej ›</button>`)+
+  `<div class="hd">${pic(x.id)}<div><h2>${x.n}</h2><p><i>${x.l}</i></p><p>${T[x.t]}${x.e?', za izkušene':''}${x.o?', '+x.o:''}</p><div class="sb" aria-label="Sezona: ${x.m.map(i=>M[i]).join(', ')}">${M.map((m,i)=>`<span class="${x.m.includes(i)?'on':''}">${m[0]}</span>`).join('')}</div></div></div>
+  <div class="pg">${list(x.i)}
+  ${x.x?`<div class="sp">${cmp(x)}</div>`:''}
+  ${x.w?`<p class="wn">${x.w}</p>`:''}
+  <dl><dt>Kje</dt><dd>${x.k}</dd><dt>Raba</dt><dd>${x.u.join(' ')}</dd><dt>Hramba</dt><dd>${x.h}</dd></dl>
+  ${x.r?`${x.r.map(r=>recipe(r)).join('')}`:''}</div>`;
+}
+const PAGES={
+  isci:()=>top_()+`<div class="pg"><h3>Išči</h3><input id="q" type="search" aria-label="Išči" placeholder="Ime, latinsko ime, raba ali kraj" autocomplete="off"><div id="hits"></div></div>`,
+  dvojniki:()=>top_()+`<div class="pg"><h3>Nevarni dvojniki</h3><p>Vedno preveri več znakov hkrati. Risba pokaže, kam pogledati, za določitev pa ne zadošča.</p>${S.filter(x=>x.x).map(x=>`<h3><a href="#${x.id}">${x.n}</a></h3>${cmp(x)}`).join('')}${SOS}</div>`,
+  recepti:()=>top_()+`<div class="pg"><h3>Recepti</h3>${Object.keys(R).map(k=>recipe(k)).join('')}</div>`,
+  pravila:()=>top_()+`<div class="pg"><h3>Koliko smeš na dan</h3><div class="big"><div><b>2 kg</b>gob</div><div><b>2 kg</b>plodov, kostanja ali mahu</div><div><b>1 kg</b>zelnatih rastlin</div></div><p>Velja na osebo, za lastne potrebe. Ena sama goba je lahko težja od 2 kg.</p>
+  <h3>Zavarovane vrste</h3><p>Teh ne nabiraš, čeprav so nekatere užitne:</p>${list(['Gobe: karželj (knežja mušnica), orjaška plešivka, kraljevi goban, vražji goban, resasti in koralasti bradovec, velika zraščenka, smrčkovca.','Rastline: bodika, tisa, planika, lisičjaki, šotni mahovi in beli mah. To ni ves seznam.'])}
+  <h3>Kje in kako</h3>${list(['Gozd je prosto dostopen. Sadovnjak, vrt, travnik v rabi, veje in drevesa so stvar lastnika.','V osrednjih območjih narodnih in regijskih parkov ter v rezervatih gob ne nabiraš.','Gobe grobo očisti na mestu in nosi v trdni, zračni posodi. Podgobja ne poškoduj.','Izogni se robovom cest in škropljenih njiv.','Pusti vsaj dve tretjini rastišča.'])}
+  <h3>Gobe</h3>${list(['Pobrana goba naj ima cel bet z dnom, tam je ovoj mušnic.','Kuhaj jih vsaj 15 do 20 minut. Kuhanje strupa zelene mušnice ne uniči.','Dvomljive nesi cele v pregled gobarskemu društvu.'])}
+  <h3>Zdravje</h3><p>V nosečnosti, med dojenjem, ob kronični bolezni ali rednih zdravilih glede zeliščnih pripravkov vprašaj farmacevta ali zdravnika. Nove vrste prvič pojej malo.</p>${SOS}
+  <h3>Viri</h3><p>Omejitve: <a href="https://natura2000.gov.si/fileadmin/user_upload/Slike/novice/Gozdarski_nadzor_letak.pdf">gozdarski nadzor</a>, <a href="https://pisrs.si/Pis.web/pregledPredpisa?id=URED731">uredba o varstvu gliv</a>. Zavarovane vrste: <a href="https://www.gobe.si/Gobe/ZasciteneGobe">glive</a>, <a href="https://www.uradni-list.si/files/RS_-2004-110-04597-OB~P001-0000.PDF">rastline</a>. Strupeni bezgi: <a href="https://www.kis.si/f/docs/Domaci_OSVV/Clanek_Zlahtni_bezeg.pdf">KIS</a>. Strupene gobe: <a href="https://nijz.si/sites/www.nijz.si/files/datoteke/zastrupitve_z_gobami_27102015.pdf">NIJZ</a>, <a href="https://www.gobe.si/Gobe/StrupeneGobe">gobe.si</a>. Čemaž: <a href="https://n1info.si/novice/slovenija/previdno-pri-nabiranju-cemaza-prebavne-tezave-in-dve-hospitalizaciji/">povzetek opozoril NIJZ</a>. Pesto: <a href="https://extension.oregonstate.edu/food/preservation/herbs-vegetables-oil-sp-50-701">Oregon State University</a>. Opisi vrst, sezone in recepti so splošno znanje in jih strokovnjak še ni pregledal.</p>
+  <p>Sezone veljajo za nižine; spomladi je v hribih kasneje, na Primorskem prej.</p></div>`
+};
+function hits(){
+  const w=plain($('q').value.trim());
+  const L=S.filter(x=>!w||plain([x.n,x.l,x.s,x.k,x.u.join(' '),(x.r||[]).map(r=>R[r].n).join(' ')].join(' ')).includes(w)).sort((a,b)=>a.n.localeCompare(b.n,'sl'));
+  $('hits').innerHTML=L.map(x=>`<a class="hit" href="#${x.id}">${pic(x.id)}<span><b>${x.n}</b><small>${x.s}. ${x.m.map(i=>M[i].slice(0,3).toLowerCase()).join(', ')}</small></span></a>`).join('')||'<p>Ni zadetkov. Poskusi s krajšo besedo.</p>';
+}
+function route(){
+  const h=location.hash.slice(1),mi=M.findIndex(m=>slug(m)==h);
+  if(mi>=0){cur=mi;plate()}
+  const html=Object.hasOwn(by,h)?species(by[h]):Object.hasOwn(PAGES,h)?PAGES[h]():'';
+  if(!html){if(dlg.open)dlg.close();return}
+  dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;dlg.focus({preventScroll:true});
+  if(h=='isci'){hits();$('q').addEventListener('input',hits);$('q').focus()}
+}
+const close=()=>{history.replaceState(null,'','#'+slug(M[cur]));if(dlg.open)dlg.close()};
+$('prev').addEventListener('click',()=>go(-1));$('next').addEventListener('click',()=>go(1));
+$('yr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;plate()}});
+$('ft').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ft=b.dataset.f;plate()}});
+addEventListener('keydown',e=>{if(dlg.open)return;if(e.key=='ArrowLeft')go(-1);if(e.key=='ArrowRight')go(1)});
+dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
+dlg.addEventListener('click',e=>{
+  if(e.target==dlg||e.target.closest('[data-close]'))return close();
+  const st=e.target.closest('[data-step]');
+  if(st){const x=by[location.hash.slice(1)];let L=inM(cur,ft);if(!L.includes(x))L=inM(cur,'all');if(!L.includes(x))L=S;location.replace('#'+L[(L.indexOf(x)+ +st.dataset.step+L.length)%L.length].id);return}
+});
+addEventListener('hashchange',route);
+plate();route();
+addEventListener('claude:export',e=>e.detail.setRows('#plate',S.map(x=>({Vrsta:x.n,Latinsko:x.l,Sezona:x.m.map(i=>M[i]).join(', '),'Prepoznaš po':x.i.join(' '),Dvojniki:(x.x||[]).map(d=>d[1]+' ('+d[3]+'): '+d[4]).join(' '),Kje:x.k,Raba:x.u.join(' '),Shranjevanje:x.h,Opozorilo:x.w||''}))));
+}
+</script>
+</body>
+</html>
