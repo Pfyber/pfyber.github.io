@@ -1,11 +1,11 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=12';
-import { matchGroups, shortlistFor } from './match.js?v=12';
+import { createApi } from './api.js?v=13';
+import { matchGroups, shortlistFor } from './match.js?v=13';
 import {
   SCENES, BANK, bankById, DECK_SIZE, afterKo, PROMPTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
   BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, LEVEL_COLORS, LEVEL_INK, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=12';
-import { music } from './music.js?v=12';
+} from './content.js?v=13';
+import { music } from './music.js?v=13';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
@@ -273,6 +273,9 @@ function tick() {
   if (!r) return;
   const left = r.ends_at ? (new Date(r.ends_at) - Date.now()) / 1000 : null;
   if (el) el.textContent = left == null ? '–' : fmtTime(left);
+  // odštevanje: vsaka sekunda enkrat, samo ko čas res teče
+  const sec = left == null ? null : Math.ceil(left);
+  if (el && sec !== H.lastSec) { if (sec != null && H.lastSec != null && sec >= 0 && sec <= 10 && H.lastSec === sec + 1) music.countdown(sec); H.lastSec = sec; }
   if (r.phase === 'vibe' && !H.quizStats && left != null && left <= 0) { H.quizStats = true; render(); }
   if (r.phase === 'match' && H.forgeUntil && Date.now() > H.forgeUntil) { H.forgeUntil = 0; render(); }
 }

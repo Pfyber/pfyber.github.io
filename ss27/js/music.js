@@ -1,26 +1,28 @@
-// Generativna glasba za projektor (Web Audio, brez datotek in licenc): marimba, tlesk, topel bas.
-// Tema se drži 16 taktov, potem pride nova. Med pisanjem je mirna in brez melodije.
+// Generativna glasba za projektor (Web Audio, brez datotek in licenc): TV-kviz: ksilofon, hodeč bas, trobila, plosk.
+// Tema se drži 16 taktov, potem pride nova. Med pisanjem ostane utrip z lesenim tiktakanjem, brez melodije in trobil.
 // Uporaba: music.start() ob prvem kliku, music.toggle(), music.setMood(nivo 0–8), music.cue().
 
 const PREF = 'ss27-music';
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 // Zanke štirih akordov (stopnje v duru). Ena zanka ostane 16 taktov, da ima glasba temo.
-const LOOPS = [[0, 5, 3, 4], [3, 4, 2, 5], [0, 2, 3, 4], [0, 3, 5, 4], [3, 0, 1, 4], [5, 3, 0, 4], [1, 4, 0, 5]];
+const LOOPS = [[0, 5, 1, 4], [0, 3, 1, 4], [0, 3, 0, 4], [3, 4, 2, 5], [0, 2, 3, 4], [1, 4, 0, 5]];
+// Udarci trobil (16 korakov)
+const STABS = [[3, 6], [6, 14], [2, 6, 11], [6, 7, 14], [3, 10]];
 // Ritmi marimbe (16 korakov)
 const PLUCKS = [[0, 3, 6, 8, 11, 14], [0, 2, 6, 8, 10, 14], [0, 3, 6, 10, 12], [2, 4, 7, 10, 12, 15], [0, 4, 6, 9, 12, 14]];
 const BASSES = [[0, 6, 10], [0, 8, 11], [0, 3, 8], [0, 10, 14]];
 // Občutek po nivojih. think = za pisanje: brez malega bobna in melodije, samo utrip, ki ne moti misli.
-const THINK = { bpm: 88, lp: 3200, think: true, lead: 0, drums: 0.45 };
+const THINK = { bpm: 112, lp: 5000, think: true, lead: 0, drums: 0.55 };
 const MOODS = [
-  { bpm: 96, lp: 5200, lead: 0.5, drums: 0.8 }, // lobby
-  { bpm: 100, lp: 5600, lead: 0.4, drums: 0.9 }, // scene
-  { bpm: 108, lp: 6500, lead: 0.45, drums: 1 }, // te jezi?
+  { bpm: 118, lp: 7500, lead: 0.6, drums: 0.9 }, // lobby
+  { bpm: 122, lp: 8000, lead: 0.5, drums: 1 }, // scene
+  { bpm: 132, lp: 9000, lead: 0.5, drums: 1 }, // te jezi?
   THINK, // tvoj problem (pisanje)
-  { bpm: 104, lp: 6000, lead: 0.5, drums: 1 }, // najslabša ideja
-  { bpm: 98, lp: 5000, lead: 0.3, drums: 0.8 }, // vibe check
-  { ...THINK, bpm: 92, drums: 0.6 }, // ekipe (brainstorming)
-  { bpm: 106, lp: 6200, lead: 0.4, drums: 1 }, // shark tank
-  { bpm: 110, lp: 7500, lead: 0.7, drums: 1 }, // razkritje
+  { bpm: 126, lp: 8500, lead: 0.6, drums: 1 }, // najslabša ideja
+  { bpm: 120, lp: 8000, lead: 0.4, drums: 0.9 }, // vibe check
+  { ...THINK, bpm: 116, drums: 0.7 }, // ekipe (brainstorming)
+  { bpm: 128, lp: 8500, lead: 0.5, drums: 1 }, // shark tank
+  { bpm: 136, lp: 10000, lead: 0.8, drums: 1 }, // razkritje
 ];
 
 const rnd = Math.random;
@@ -136,7 +138,7 @@ class Music {
     if (!ctx || ctx.state !== 'running') return;
     while (this.t < ctx.currentTime + 0.15) {
       const sd = 60 / this.bpm / 4;
-      const swing = this.step % 2 ? sd * 0.17 : 0;
+      const swing = this.step % 2 ? sd * 0.24 : 0;
       this.playStep(this.step % 16, this.t + swing, sd);
       this.t += sd;
       this.step++;
@@ -159,12 +161,13 @@ class Music {
 
   // tema: akordi, ritem in melodija, ki se ponavljajo 16 taktov
   newTheme(n) {
-    if (n && n % 32 === 0) this.key = (this.key + pick([5, 7, 2, 10])) % 12;
+    if (n) this.key = (this.key + pick([1, 2, 5])) % 12; // dvig tonalitete kot v kvizu
     this.loop = pick(LOOPS.filter((l) => l !== this.loop));
     this.pluckSteps = pick(PLUCKS);
     let p = Math.floor(rnd() * 3);
     this.pluckTones = this.pluckSteps.map(() => { p = Math.max(0, Math.min(5, p + pick([1, 1, 2, -1, -2]))); return p; });
     this.bassSteps = pick(BASSES);
+    this.stabs = pick(STABS);
     // vprašanje (takta 1–2) in odgovor (takta 3–4) z istim ritmom in drugačnim koncem
     const rhythm = pick([[4, 7, 10], [2, 4, 8, 11], [6, 8, 12], [0, 3, 6, 12]]);
     let q = 2 + Math.floor(rnd() * 3);
@@ -176,11 +179,12 @@ class Music {
   newLayers(n) {
     const first = n === 0;
     this.on2 = {
-      bass: !first || !this.mood.think,
-      pad: this.mood.think || rnd() < 0.5,
+      bass: true,
+      pad: this.mood.think,
       keys: !this.mood.think || rnd() < 0.4,
       lead: rnd() < this.mood.lead,
-      high: !first && rnd() < 0.35, // marimba oktavo višje
+      stabs: !this.mood.think && (!first || rnd() < 0.6),
+      high: !this.mood.think && rnd() < 0.6, // marimba oktavo višje
       sparse: this.mood.think && rnd() < 0.4,
     };
   }
@@ -208,20 +212,29 @@ class Music {
   playStep(s, t, sd) {
     if (s === 0) this.newBar();
     const m = this.mood, c = this.chord, L = this.on2, dr = m.drums;
-    // bobni: mehak kick, tlesk namesto malega bobna, šejker
-    if (s === 0 || (!m.think && (s === 8 || (s === 11 && this.bar % 2)))) this.kick(t, (s === 0 ? 0.62 : 0.45) * (m.think ? 0.7 : 1));
-    if (s === 4 || s === 12) this.snap(t, (m.think ? 0.3 : 0.65) * dr);
-    if (this.fill && !m.think && s >= 13) this.snap(t, 0.14);
-    if (s % 2 === 0 || !m.think) this.shaker(t, (s % 4 === 2 ? 0.55 : s % 2 ? 0.16 : 0.3) * dr);
+    // bobni: kick na vsako dobo (v igri), plosk na 2 in 4, odprt činel na »in«
+    if (m.think ? s === 0 || s === 8 : s % 4 === 0) this.kick(t, m.think ? 0.34 : s === 0 ? 0.62 : 0.5);
+    if (s === 4 || s === 12) this.snap(t, (m.think ? 0.35 : 0.95) * dr);
+    if (this.fill && !m.think && s >= 12) this.snap(t, 0.35 + (s - 12) * 0.12);
+    if (m.think && s % 4 === 0) this.tock(t, s % 8 ? 800 : 1050, 0.11);
+    if (!m.think || s % 2 === 0) this.shaker(t, (s % 4 === 2 ? 0.8 : s % 2 ? 0.22 : 0.35) * dr);
     // blazina drži akord cel takt
     if (s === 0 && L.pad) this.pad(t, c.notes, sd * 16);
     // tipke: kratki sinkopirani akordi
-    if (L.keys && (s === 0 || s === 6)) c.notes.forEach((n, i) => this.key_(t + i * 0.01, n, s ? 0.05 : 0.07, sd * (s ? 3 : 5)));
-    if (L.bass && this.bassSteps.includes(s)) this.bass(t, c.root + (s === this.bassSteps[2] ? 7 : 0), sd * 2.6, s ? 0.18 : 0.23);
+    if (L.keys && m.think && s === 6) c.notes.forEach((n) => this.key_(t, n, 0.05, sd * 2));
+    if (L.stabs && this.stabs.includes(s)) this.stab(t, c.notes, sd * (this.fill ? 2.4 : 1.1));
+    if (m.think) { if (this.bassSteps.includes(s)) this.bass(t, c.root + (s === this.bassSteps[2] ? 7 : 0), sd * 1.8, s ? 0.17 : 0.22); }
+    else if (s % 4 === 0) {
+      // hodeč bas: koren, terca, kvinta, poltonski pristop v naslednji akord
+      let nx = 36 + this.key + MAJOR[this.loop[(this.bar + 1) % 4] % 7];
+      while (nx > 46) nx -= 12;
+      const walk = [c.root, c.root + c.scale[1] - c.scale[0], c.root + c.scale[2] - c.scale[0], nx + (nx > c.root ? -1 : 1)];
+      this.bass(t, walk[s / 4], sd * 3, 0.25);
+    } else if (s === 14) this.bass(t, c.root + 12, sd * 0.9, 0.16);
     // marimba nosi temo
     const k = this.pluckSteps.indexOf(s);
     if (k >= 0 && !(L.sparse && k % 2)) this.marimba(t, c.scale[this.pluckTones[k]] + (L.high ? 12 : 0), (k ? 0.21 : 0.26) * (0.85 + rnd() * 0.3), k % 2 ? 0.35 : -0.35);
-    if (L.lead) for (const [st, v] of this.lead[this.bar]) if (st === s) this.bell(t, c.scale[v] + 12, 0.065, 1.1);
+    if (L.lead) for (const [st, v] of this.lead[this.bar]) if (st === s) this.bell(t, c.scale[v] + 12, 0.1, 0.7);
   }
 
   // ---------------------------------------------------------------- inštrumenti
@@ -277,6 +290,36 @@ class Music {
     o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
     const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     o.connect(g).connect(this.bus); o.start(t); o.stop(t + 0.45);
+  }
+
+  // trobila: kratek, svetel sunek
+  stab(t, notes, len) {
+    const ctx = this.ctx;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.2;
+    lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(4200, t + 0.03); lp.frequency.setTargetAtTime(1200, t + 0.04, 0.08);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.055, t + 0.012); g.gain.setTargetAtTime(0, t + len, 0.03);
+    for (const n of notes) for (const det of [-8, 8]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(n); o.detune.value = det;
+      o.connect(lp); o.start(t); o.stop(t + len + 0.25);
+    }
+    lp.connect(g); g.connect(this.bus); g.connect(this.verb);
+  }
+
+  // lesen »tik«
+  tock(t, f, v) {
+    const ctx = this.ctx;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.3, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.015);
+    const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
+    o.connect(g).connect(this.bus); o.start(t); o.stop(t + 0.09);
+  }
+
+  // zadnjih 10 sekund: tik vsako sekundo, vse višje; ob nič gong
+  countdown(left) {
+    if (!this.ctx || !this.on || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime + 0.02;
+    if (left > 0) { this.tock(t, 900 + (10 - left) * 70, 0.4); if (left <= 3) this.tock(t + 0.25, 1600, 0.3); }
+    else [0, 7, 12, 16].forEach((iv) => this.bell(t, 60 + this.key + iv, 0.16, 1.8));
   }
 
   // tlesk s prsti

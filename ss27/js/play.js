@@ -1,9 +1,9 @@
 // Telefon (kontroler)
-import { createApi } from './api.js?v=12';
+import { createApi } from './api.js?v=13';
 import {
   SCENES, PROMPTS, IDEA_CARDS, DECK_SIZE, hateDeck, asProblem, afterKo, QUESTIONS, CARDS, DURATION, AMBITION_LABEL, TITLE_YEAR, TAGLINE,
   INVEST_TOTAL, INVEST_STEP, LEVEL_NAME, LEVEL_COLORS, LEVEL_INK, season, esc, short, fmtTime, levelIndex, hashIdx,
-} from './content.js?v=12';
+} from './content.js?v=13';
 
 const app = document.getElementById('app');
 const S = {
