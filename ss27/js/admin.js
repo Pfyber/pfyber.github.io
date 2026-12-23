@@ -1,7 +1,7 @@
 // Admin (samo za Mojstra): zapisi v živo, brisanje, odstranjevanje igralcev, zaklep sobe.
 // Dostop: isti brskalnik kot projektor ali telefon, povezan s QR kodo.
-import { createApi } from './api.js?v=11';
-import { LEVEL_NAME, esc, short } from './content.js?v=11';
+import { createApi } from './api.js?v=12';
+import { LEVEL_NAME, esc, short } from './content.js?v=12';
 
 const app = document.getElementById('app');
 const A = { api: null, room: null, tab: 'texts', d: null, last: '', armed: null, qr: false, busy: false };

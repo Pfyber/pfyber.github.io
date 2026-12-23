@@ -1,11 +1,11 @@
 // Projektor (oder) + upravljanje igre
-import { createApi } from './api.js?v=11';
-import { matchGroups, shortlistFor } from './match.js?v=11';
+import { createApi } from './api.js?v=12';
+import { matchGroups, shortlistFor } from './match.js?v=12';
 import {
   SCENES, BANK, bankById, DECK_SIZE, afterKo, PROMPTS, QUESTIONS, CARDS, LEVELS, LEVEL_NAME, DURATION, AMBITION_LABEL,
   BAR_COLORS, TITLE_YEAR, TAGLINE, INVEST_TOTAL, LEVEL_COLORS, LEVEL_INK, season, newRoomCode, esc, short, fmtTime, levelIndex,
-} from './content.js?v=11';
-import { music } from './music.js?v=11';
+} from './content.js?v=12';
+import { music } from './music.js?v=12';
 
 const stage = document.getElementById('stage');
 const tools = document.getElementById('tools');
