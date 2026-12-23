@@ -11,12 +11,12 @@ const NEXT = { 0: [3, 5, 1, 2, 3], 1: [4, 4, 3], 2: [5, 3], 3: [4, 1, 0, 2, 4], 
 const MOODS = [
   { bpm: 80, lp: 1900, mel: 0.35, drums: 0.8 }, // lobby
   { bpm: 82, lp: 2100, mel: 0.4, drums: 0.9 }, // scene
-  { bpm: 76, lp: 1500, mel: 0.2, drums: 0.7 }, // lov na probleme (pisanje)
+  { bpm: 92, lp: 2800, mel: 0.55, drums: 1 }, // te jezi?
+  { bpm: 76, lp: 1500, mel: 0.2, drums: 0.7 }, // tvoj problem (pisanje)
   { bpm: 88, lp: 2600, mel: 0.5, drums: 1 }, // najslabša ideja
-  { bpm: 92, lp: 2800, mel: 0.55, drums: 1 }, // bandit
-  { bpm: 86, lp: 2400, mel: 0.45, drums: 1 }, // shark tank
   { bpm: 80, lp: 1800, mel: 0.3, drums: 0.8 }, // vibe check
   { bpm: 74, lp: 1300, mel: 0.25, drums: 0.6 }, // ekipe
+  { bpm: 86, lp: 2400, mel: 0.45, drums: 1 }, // shark tank
   { bpm: 86, lp: 3000, mel: 0.6, drums: 1 }, // razkritje
 ];
 

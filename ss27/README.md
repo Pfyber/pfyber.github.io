@@ -1,9 +1,10 @@
 # Startup Simulator 2027
 
-Jackbox-style igra za RPS: razred anonimno zbere probleme in ideje, odgovori na 12 vprašanj, razdeli 100 kovancev po žanrih, algoritem jih skuje v skupine po 3 (ostanek po 4), skupine anonimno izberejo seme ideje in ime, na koncu vsak telefon pokaže številko skupine.
+Jackbox-style igra za RPS: razred odkljuka, kaj ga jezi, algoritem skuje anonimne ekipe po 3 (ostanek po 4), ekipe skupaj izberejo problem, idejo in ime, razred vlaga v njihove startupe, na koncu vsak telefon pokaže številko ekipe.
 
 - `index.html`: telefon (QR koda vodi sem)
 - `host.html`: projektor in upravljanje igre
+- `admin.html`: samo za Mojstra (brisanje zapisov, odstranjevanje igralcev, zaklep sobe)
 - Brez builda. Čisti HTML, CSS in JS moduli.
 
 ## 1. Hitri preizkus (demo, brez Supabase)
@@ -26,7 +27,7 @@ Boti sami pišejo probleme, glasujejo, odgovarjajo in predlagajo imena. Ko greš
 1. Ustvari projekt na [supabase.com](https://supabase.com).
 2. **Authentication → Sign In / Providers → Allow anonymous sign-ins**: vklopi.
 3. **Authentication → Rate Limits → anonymous sign-ins**: privzeto je ~30 na uro na IP. Cela šola gre ven z enim IP-jem, zato nastavi vsaj **200**.
-4. **SQL Editor → New query**: prilepi `supabase/schema.sql` in klikni **Run**.
+4. **SQL Editor → New query**: prilepi `supabase/schema.sql` in klikni **Run**. Če baza že obstaja, zadošča `supabase/v3-moderiranje.sql`.
 5. **Project Settings → API**: kopiraj `Project URL` in `anon public` ključ v `js/config.js`.
 
 Anon ključ je javen po namenu. Podatke ščiti RLS v shemi.
@@ -44,31 +45,35 @@ Anon ključ je javen po namenu. Podatke ščiti RLS v shemi.
 |---|---|
 | Presledek ali → | Naslednji korak |
 | `···` → `+60 S` | Podaljša časovnik |
+| `···` → `PRESKOČI RAVEN` | Skoči na naslednjo raven (dvojni klik) |
+| `···` → `ADMIN` | Odpre admin stran |
 | `···` → `NOVA SOBA` | Nova igra (dvojni klik) |
 | `PRENESI CSV` | Na koncu: skupine, imena, semena, stopnje ambicije |
 
-Potek (časi v `js/content.js` → `DURATION`). Soba ostane odprta, zato lahko igro razdeliš na dve uri.
+Potek (časi v `js/content.js` → `DURATION`), skupaj približno 40 minut:
 
-**Ura 1: najdi ideje**
-1. **Scene** · 1,5 min · vsak izbere do 3 scene (gaming, fitnes, avti …)
-2. **Lov na bolečino** · 8 min · konkretne kartice (»Odpri čas zaslona …«), potem swipe »tudi mene«
-3. **Najslabša ideja** · 8 min · najslabša app za vroč problem → glasovanje → oder top 3 → vsak obrne tujo grozoto v resno idejo
-4. **Slot machine** · 4 × 90 s · problem × scena × twist
-5. **Shark Tank** · 5 min · 1000 € virtualnega denarja za ideje
+1. **Scene** · 1,5 min · vsaj 3 zanimanja
+2. **Te jezi?** · 3 min · 15 pripravljenih problemov, ja ali ne
+3. **Tvoj problem** · 4 min · dokončaj »Jezi me, ko …«, potem »tudi mene«
+4. **Najslabša ideja** · 4 min · grozna aplikacija, glasovanje, oder
+5. **Vibe check** · 6 × 30 s
+6. **Startup v ekipi** · kovanje → problem 2,5 min → ideja s kartami 5,5 min → 4 kartice po 1,5 min → ime 2 min
+7. **Shark Tank** · 4 min · 1000 € v ideje drugih ekip
+8. **Razkritje** · številka, ime, ideja in vložen denar
 
-**Ura 2: ekipe**
-6. **Vibe check** · 6 × 30 s · ambicija (trd filter), ritem, klepet …
-7. **Kovanje** · ekipe po 3 (ostanek po 4), brez vlog
-8. **Startup v 12 min** · seme (kratek seznam idej, v katere so vložili) → 4 kartice: Kdo · Kako danes · Najmanjša verzija · Zakaj 10 €/leto → ime
-9. **Razkritje** · številka, ime, seme in kartice
+## Admin
 
-Vsebino (scene, kartice, twisti, vprašanja, komentarji Mojstra) urejaš v `js/content.js`. Po spremembi kode povečaj `?v=` v uvozih, da telefoni ne berejo stare verzije.
+Projektor: `···` → `ADMIN ↗` (isti brskalnik). Za telefon: na admin strani `POVEŽI TELEFON` in skeniraj QR. Koda da polne pravice, zato je ne kaži razredu. Povezava velja tudi za naslednje sobe.
+
+Odstranitev igralca izbriše vse njegove zapise in mu prepreči vrnitev v sobo. Kdor pobriše podatke brskalnika, je za igro nov telefon, zato po odstranitvi zakleni sobo.
+
+Vsebino (scene, kartice, pripravljeni problemi, karte, vprašanja, komentarji Mojstra) urejaš v `js/content.js`. Po spremembi kode povečaj `?v=` v uvozih, da telefoni ne berejo stare verzije.
 
 ## Kako deluje ujemanje (`js/match.js`)
 
 1. **Ambicija je trd filter.** »Kaj hočeš od RPS?« da osnovo. »Ta nekdo sem jaz« jo zniža na varčni način.
 2. Če se vedra ne dajo razdeliti na 3 in 4, se ljudje premaknejo med sosednjimi vedri. Navzdol je poceni, navzgor drago. Varčni in full send nikoli nista v isti skupini.
-3. Znotraj vedra lokalno iskanje (40 naključnih začetkov + zamenjave) maksimira podobnost: skupne scene, isti problemi (napisani ali »tudi mene«), isti vložki v Shark Tanku (lastne ideje štejejo kot vložek), isti ritem dela. Vlog ni.
+3. Znotraj vedra lokalno iskanje (40 naključnih začetkov + zamenjave) maksimira podobnost: skupne scene, isti problemi (napisani, »tudi mene« ali »ja, jezi«), isti ritem dela. Vlog ni.
 4. Številke skupin so naključne.
 
 ## Anonimnost
@@ -82,4 +87,4 @@ Vsebino (scene, kartice, twisti, vprašanja, komentarji Mojstra) urejaš v `js/c
 
 - Brezplačen Supabase projekt zaspi po 7 dneh brez aktivnosti. Pred uro ga po potrebi zbudi v nadzorni plošči.
 - Projektor naj bo odprt na računalniku, ki ostane prižgan do konca. Če ga osvežiš, nadaljuje isto sobo.
-- Telefon, ki se pridruži po kovanju, nima skupine. Pokaže mu to sporočilo.
+- Telefon, ki se pridruži po kovanju, nima skupine. Dodaš ga na admin strani: `IGRALCI` → `DODAJ V EKIPO`.

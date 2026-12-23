@@ -14,37 +14,37 @@ export const TAGLINE = `Leto ${TITLE_YEAR}. Kodo piše AI. Dobri problemi so pos
 // Trajanje v sekundah
 export const DURATION = {
   scenes: 90,
-  pains: 480,
+  hate: 180,
+  pains: 240,
   worst_write: 150,
-  worst_vote: 120,
-  worst_flip: 180,
-  slot: 90,
-  shark: 300,
+  worst_vote: 90,
   vibe: 30,
-  g_seed: 300,
-  g_canvas: 120,
-  g_name: 150,
+  g_prob: 150,
+  g_seed: 330,
+  g_canvas: 90,
+  g_name: 120,
+  shark: 240,
 };
 
 // Nivoji (za trak na vrhu in lobby)
 export const LEVELS = [
   { id: 'scenes', n: '01', t: 'SCENE', d: 'Kaj te zanima. Vsaj tri stvari.' },
-  { id: 'pains', n: '02', t: 'LOV NA PROBLEME', d: 'Kaj jezi tebe in tvoje ljudi.' },
-  { id: 'worst', n: '03', t: 'NAJSLABŠA IDEJA', d: 'Najprej grozna aplikacija. Potem jo popraviš.' },
-  { id: 'slot', n: '04', t: 'ENOROKI BANDIT', d: 'Problem + scena + twist = ideja.' },
-  { id: 'shark', n: '05', t: 'SHARK TANK', d: '1000 € navideznega denarja za ideje.' },
-  { id: 'vibe', n: '06', t: 'VIBE CHECK', d: 'Šest vprašanj. Iskreno.' },
-  { id: 'groups', n: '07', t: 'STARTUP V 12 MIN', d: 'Anonimna ekipa: ideja, kartice, ime.' },
+  { id: 'hate', n: '02', t: 'TE JEZI?', d: 'Petnajst kart. Ja ali ne.' },
+  { id: 'pains', n: '03', t: 'TVOJ PROBLEM', d: 'Dokončaš en stavek.' },
+  { id: 'worst', n: '04', t: 'NAJSLABŠA IDEJA', d: 'Grozna aplikacija. Namenoma.' },
+  { id: 'vibe', n: '05', t: 'VIBE CHECK', d: 'Šest vprašanj. Iskreno.' },
+  { id: 'groups', n: '06', t: 'STARTUP V EKIPI', d: 'Problem, ideja, kartice, ime.' },
+  { id: 'shark', n: '07', t: 'SHARK TANK', d: 'Razred vlaga v vaše startupe.' },
   { id: 'reveal', n: '08', t: 'RAZKRITJE', d: 'Dobiš številko. Najdeš ekipo.' },
 ];
 export function levelIndex(phase) {
-  return ({ lobby: 0, scenes: 1, pains: 2, worst: 3, slot: 4, shark: 5, vibe: 6, match: 7, g_seed: 7, g_canvas: 7, g_name: 7, reveal: 8, done: 8 })[phase] ?? 0;
+  return ({ lobby: 0, scenes: 1, hate: 2, pains: 3, worst: 4, vibe: 5, match: 6, g_prob: 6, g_seed: 6, g_canvas: 6, g_name: 6, shark: 7, reveal: 8, done: 8 })[phase] ?? 0;
 }
 // Vsak nivo ima svojo barvo (0 lobby … 8 razkritje)
 export const LEVEL_COLORS = ['#C6F432', '#6EA8FF', '#FF7A4D', '#FF6FB5', '#FFD23F', '#3DDC97', '#B69CFF', '#4FE3DD', '#C6F432'];
 // temnejša različica barve za besedilo na belih karticah
 export const LEVEL_INK = ['#4C6B00', '#1E4FCC', '#C23A0E', '#C2186E', '#8A6500', '#0E7A4C', '#5B3CC4', '#0B7F7A', '#4C6B00'];
-export const LEVEL_NAME = { scenes: 'SCENE', pains: 'LOV NA PROBLEME', worst: 'NAJSLABŠA IDEJA', slot: 'ENOROKI BANDIT', shark: 'SHARK TANK', vibe: 'VIBE CHECK', match: 'KOVANJE EKIP', g_seed: 'IDEJA', g_canvas: 'KARTICE', g_name: 'IME', reveal: 'RAZKRITJE', done: 'KONEC' };
+export const LEVEL_NAME = { scenes: 'SCENE', hate: 'TE JEZI?', pains: 'TVOJ PROBLEM', worst: 'NAJSLABŠA IDEJA', vibe: 'VIBE CHECK', match: 'KOVANJE EKIP', g_prob: 'PROBLEM', g_seed: 'IDEJA', g_canvas: 'KARTICE', g_name: 'IME', shark: 'SHARK TANK', reveal: 'RAZKRITJE', done: 'KONEC' };
 
 // Scene (strasti). Vsaj 3 na osebo, brez zgornje meje.
 export const SCENES = [
@@ -81,19 +81,108 @@ export const SCENES = [
 ];
 export const sceneById = Object.fromEntries(SCENES.map((s) => [s.id, s]));
 
-// Vprašanja za razmislek pri lovu na bolečino (vidna vsa naenkrat).
+// Pripravljeni problemi za »Te jezi?«. s = scena ('' = za vse). Vsak se začne s »Ko …«.
+export const BANK = [
+  { id: 'b-vsi-1', s: '', body: 'Ko nihče v skupinskem klepetu ne odgovori.' },
+  { id: 'b-vsi-2', s: '', body: 'Ko aplikacija zahteva registracijo za eno samo stvar.' },
+  { id: 'b-vsi-3', s: '', body: 'Ko brezplačni preizkus postane naročnina.' },
+  { id: 'b-vsi-4', s: '', body: 'Ko 20 minut izbiraš, kaj bi gledal, in potem ne gledaš ničesar.' },
+  { id: 'b-vsi-5', s: '', body: 'Ko telefon sredi dneva ostane brez baterije.' },
+  { id: 'b-vsi-6', s: '', body: 'Ko se nihče ne zmeni, kdo komu dolguje denar.' },
+  { id: 'b-vsi-7', s: '', body: 'Ko avtobus zamuja in nihče ne ve, koliko.' },
+  { id: 'b-vsi-8', s: '', body: 'Ko dogovor za petek propade v petek.' },
+  { id: 'b-gaming-1', s: 'gaming', body: 'Ko dobiš soigralce, ki po prvi rundi odnehajo.' },
+  { id: 'b-gaming-2', s: 'gaming', body: 'Ko igra stane 80 € in ob izidu ne deluje.' },
+  { id: 'b-sport-1', s: 'sport', body: 'Ko ne veš, ali v fitnesu sploh napreduješ.' },
+  { id: 'b-sport-2', s: 'sport', body: 'Ko za ekipni šport vedno manjka en človek.' },
+  { id: 'b-music-1', s: 'music', body: 'Ko bend nima kje vaditi.' },
+  { id: 'b-music-2', s: 'music', body: 'Ko za dober lokalni koncert izveš dan prepozno.' },
+  { id: 'b-cars-1', s: 'cars', body: 'Ko ne veš, ali je rabljen avto na oglasu v redu.' },
+  { id: 'b-cars-2', s: 'cars', body: 'Ko ti mehanik pove ceno šele na koncu.' },
+  { id: 'b-books-1', s: 'books', body: 'Ko knjige za domače branje v knjižnici zmanjka.' },
+  { id: 'b-books-2', s: 'books', body: 'Ko pozabiš, kaj se je zgodilo v prejšnjem delu serije.' },
+  { id: 'b-nature-1', s: 'nature', body: 'Ko ne veš, ali je goba užitna.' },
+  { id: 'b-nature-2', s: 'nature', body: 'Ko na lepem kraju najdeš kup smeti.' },
+  { id: 'b-mountains-1', s: 'mountains', body: 'Ko je pot zaprta, izveš pa šele na izhodišču.' },
+  { id: 'b-mountains-2', s: 'mountains', body: 'Ko ne veš, ali je koča odprta.' },
+  { id: 'b-winter-1', s: 'winter', body: 'Ko na smučišču pol dneva stojiš v vrsti.' },
+  { id: 'b-winter-2', s: 'winter', body: 'Ko smučarska oprema stane več kot smučanje.' },
+  { id: 'b-bikes-1', s: 'bikes', body: 'Ko kolesarska steza se kar konča.' },
+  { id: 'b-bikes-2', s: 'bikes', body: 'Ko kolesa v mestu nimaš kje varno pustiti.' },
+  { id: 'b-travel-1', s: 'travel', body: 'Ko vsak v skupini hoče drugam.' },
+  { id: 'b-travel-2', s: 'travel', body: 'Ko najcenejša vozovnica na koncu ni najcenejša.' },
+  { id: 'b-animals-1', s: 'animals', body: 'Ko ni nikogar, ki bi med dopustom pazil na žival.' },
+  { id: 'b-animals-2', s: 'animals', body: 'Ko ne veš, ali je za veterinarja nujno ali ne.' },
+  { id: 'b-plants-1', s: 'plants', body: 'Ko rastlina umre in ne veš, zakaj.' },
+  { id: 'b-plants-2', s: 'plants', body: 'Ko poleti vsi hkrati podarjajo bučke.' },
+  { id: 'b-food-1', s: 'food', body: 'Ko hrana v hladilniku propade, ker nanjo vsi pozabijo.' },
+  { id: 'b-food-2', s: 'food', body: 'Ko nihče ne ve, kaj bi danes kuhali.' },
+  { id: 'b-health-1', s: 'health', body: 'Ko na pregled čakaš več mesecev.' },
+  { id: 'b-health-2', s: 'health', body: 'Ko veš, da je čas za spanje, pa še kar gledaš v telefon.' },
+  { id: 'b-fashion-1', s: 'fashion', body: 'Ko oblačilo s spleta ni niti približno prave velikosti.' },
+  { id: 'b-fashion-2', s: 'fashion', body: 'Ko je omara polna, obleči pa nimaš kaj.' },
+  { id: 'b-anime-1', s: 'anime', body: 'Ko serijo prekinejo na najboljšem delu.' },
+  { id: 'b-anime-2', s: 'anime', body: 'Ko moraš imeti tri naročnine za tri serije.' },
+  { id: 'b-film-1', s: 'film', body: 'Ko ti nekdo pove konec.' },
+  { id: 'b-film-2', s: 'film', body: 'Ko ne najdeš, kje se film sploh predvaja.' },
+  { id: 'b-social-1', s: 'social', body: 'Ko odpreš telefon za minuto in mine ura.' },
+  { id: 'b-social-2', s: 'social', body: 'Ko algoritem ti kaže samo še eno stvar.' },
+  { id: 'b-photo-1', s: 'photo', body: 'Ko imaš 9000 slik in ne najdeš prave.' },
+  { id: 'b-photo-2', s: 'photo', body: 'Ko nihče s skupinskega izleta ne pošlje slik.' },
+  { id: 'b-art-1', s: 'art', body: 'Ko ti nekdo za delo ponudi »promocijo« namesto denarja.' },
+  { id: 'b-art-2', s: 'art', body: 'Ko ne veš, koliko računati za svoje delo.' },
+  { id: 'b-dance-1', s: 'dance', body: 'Ko ni prostora za vadbo.' },
+  { id: 'b-dance-2', s: 'dance', body: 'Ko koreografijo vsi znajo malo drugače.' },
+  { id: 'b-boardgames-1', s: 'boardgames', body: 'Ko vsi čakajo, da nekdo prebere pravila.' },
+  { id: 'b-boardgames-2', s: 'boardgames', body: 'Ko za igro manjka en igralec.' },
+  { id: 'b-tech-1', s: 'tech', body: 'Ko ne veš, kateri kos opreme je pokvarjen.' },
+  { id: 'b-tech-2', s: 'tech', body: 'Ko dober telefon zavržeš zaradi baterije.' },
+  { id: 'b-diy-1', s: 'diy', body: 'Ko za en vijak moraš kupiti sto vijakov.' },
+  { id: 'b-diy-2', s: 'diy', body: 'Ko nimaš orodja, sosed pa ga ima.' },
+  { id: 'b-money-1', s: 'money', body: 'Ko na koncu meseca ne veš, kam je šel denar.' },
+  { id: 'b-money-2', s: 'money', body: 'Ko študentsko delo najdeš samo prek poznanstev.' },
+  { id: 'b-school-1', s: 'school', body: 'Ko je vsak test objavljen drugje.' },
+  { id: 'b-school-2', s: 'school', body: 'Ko so trije testi v istem tednu.' },
+  { id: 'b-planet-1', s: 'planet', body: 'Ko ne veš, v kateri zabojnik gre embalaža.' },
+  { id: 'b-planet-2', s: 'planet', body: 'Ko se delujoče stvari mečejo stran.' },
+  { id: 'b-helping-1', s: 'helping', body: 'Ko želiš pomagati, pa ne veš, kje in komu.' },
+  { id: 'b-helping-2', s: 'helping', body: 'Ko starejši sosed ne zna naročiti po spletu.' },
+  { id: 'b-home-1', s: 'home', body: 'Ko se vsi prepirajo, kdo je na vrsti za pomivanje.' },
+  { id: 'b-home-2', s: 'home', body: 'Ko vsa družina čaka, da popraviš njihove telefone.' },
+  { id: 'b-village-1', s: 'village', body: 'Ko domačih pridelkov nihče ne najde.' },
+  { id: 'b-village-2', s: 'village', body: 'Ko do najbližje trgovine potrebuješ avto.' },
+];
+export const bankById = Object.fromEntries(BANK.map((b) => [b.id, b]));
+export const DECK_SIZE = 15;
+// Kup kart za enega dijaka: skupne karte (da se da primerjati), potem karte iz njegovih scen.
+export function hateDeck(scenes, uid) {
+  const by = (a, b) => hashIdx(uid + a.id, 1e6) - hashIdx(uid + b.id, 1e6);
+  const common = BANK.filter((b) => !b.s).slice(0, 6);
+  const own = (n) => BANK.filter((b) => scenes.includes(b.s) && b.id.endsWith('-' + n)).sort(by);
+  const deck = [...common, ...[...own(1), ...own(2)].slice(0, DECK_SIZE - common.length)];
+  const rest = BANK.filter((b) => !deck.includes(b)).sort((a, b) => (a.s ? 1 : 0) - (b.s ? 1 : 0) || by(a, b));
+  return [...deck, ...rest].slice(0, DECK_SIZE).sort(by);
+}
+// »Jezi me, ko …« → shranimo kot »Ko …«
+export function asProblem(t) {
+  t = String(t || '').trim().replace(/^(jezi me,?\s*)?(ko\s+|…\s*|\.\.\.\s*)?/i, '').trim();
+  return t ? 'Ko ' + t : '';
+}
+export const afterKo = (body) => String(body || '').replace(/^Ko\s+/, '… ');
+
+// Pomoč, če pri lastnem problemu nič ne pride na misel.
 export const PROMPTS = [
   { id: 'time', q: 'Kaj ti je ta teden pojedlo največ časa?' },
   { id: 'why', q: 'Kdaj si nazadnje pomislil: »Zakaj tega še ni?«' },
-  { id: 'hard', q: 'Kaj se doma, v šoli ali v tvoji sceni še vedno dela na težji način?' },
+  { id: 'hard', q: 'Kaj se doma ali v šoli še vedno dela na težji način?' },
   { id: 'pay', q: 'Za kaj bi takoj dal 5 €, samo da je rešeno?' },
 ];
 
-// Twisti za slot machine
-export const TWISTS = [
-  'za babico in dedka', 'kot igra', 'brez zaslona', 'z ESP32 senzorjem', 'za 10 € na leto', 'samo za tvoj razred',
-  'z AI sogovornikom', 'za lokalno podjetje', 'z enim samim gumbom', 'za starše', 'kot Discord bot', 'brez interneta',
-  'za ljudi, ki sovražijo telefone', 'na naročnino', 'z zemljevidom', 'z nagradami',
+// Karte za idejo v ekipi: vsak telefon dobi po eno iz vsakega kupa.
+export const IDEA_CARDS = [
+  { id: 'form', tag: 'KAJ', o: ['Discord bot', 'Spletna stran', 'Igra', 'Naprava z ESP32', 'Mobilna aplikacija', 'AI pomočnik', 'Razširitev za brskalnik', 'Zemljevid', 'Zaslon na hodniku', 'Tržnica'] },
+  { id: 'who', tag: 'ZA KOGA', o: ['za starše', 'za babice in dedke', 'za en sam razred', 'za male trgovine', 'za športne klube', 'za voznike', 'za učitelje', 'za sosede', 'za prvošolce', 'za ljudi, ki sovražijo telefone'] },
+  { id: 'twist', tag: 'TWIST', o: ['z enim samim gumbom', 'brez prijave', 'z nagradami', 'brez interneta', 'na glasovne ukaze', 'z lestvico najboljših', 'z zemljevidom', 'z enim obvestilom na teden', 'brez zaslona', 'za 10 € na leto'] },
 ];
 
 // Vibe check: 6 vprašanj. c = komentar Mojstra, {p} = odstotek.

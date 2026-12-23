@@ -1,8 +1,8 @@
 // Ujemanje v skupine po 3 (ostanek v skupine po 4) po skupnih strasteh.
 // Ambicija je trd filter: »varčni« in »full send« nikoli nista skupaj.
-// Brez vlog: skupaj gredo ljudje, ki jih zanimajo iste scene, isti problemi in iste ideje.
+// Brez vlog: skupaj gredo ljudje, ki jih zanimajo iste scene, in isti problemi.
 
-import { sceneById, short } from './content.js?v=10';
+import { BANK, sceneById, short } from './content.js?v=11';
 
 const RHYTHM_CHIP = ['JUTRANJE PTICE', 'POPOLDANSKA EKIPA', 'NOČNE SOVE', 'RABITE ROK'];
 
@@ -24,14 +24,7 @@ function jaccard(A, B) {
   for (const x of A) if (B.has(x)) inter++;
   return inter / (A.size + B.size - inter);
 }
-function cosineMap(a, b) {
-  let dot = 0, na = 0, nb = 0;
-  for (const [k, x] of a) { na += x * x; const y = b.get(k); if (y) dot += x * y; }
-  for (const [, y] of b) nb += y * y;
-  return na && nb ? dot / Math.sqrt(na * nb) : 0;
-}
-
-const MAX_SIM = 3 + 3 + 4 + 1 + 0.5 + 0.5;
+const MAX_SIM = 4 + 6 + 1 + 0.5 + 0.5;
 
 function makeSim(P) {
   const n = P.length;
@@ -39,7 +32,7 @@ function makeSim(P) {
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       const a = P[i], b = P[j];
-      let s = 3 * jaccard(a.scenes, b.scenes) + 3 * jaccard(a.probs, b.probs) + 4 * cosineMap(a.ideas, b.ideas);
+      let s = 4 * jaccard(a.scenes, b.scenes) + 6 * jaccard(a.probs, b.probs);
       if (a.ans.rhythm != null && a.ans.rhythm === b.ans.rhythm) s += 1;
       if (a.ans.chat != null && b.ans.chat != null && Math.abs(a.ans.chat - b.ans.chat) <= 1) s += 0.5;
       if (a.ans.deadline != null && a.ans.deadline === b.ans.deadline) s += 0.5;
@@ -164,15 +157,6 @@ function describe(idx, P, M, ctx) {
     why.push(`${topP[1] === size ? 'Vse' : 'Večino'} vas jezi isto: »${short(body, 70)}«.`);
   }
 
-  // ideje, v katere ste vložili
-  const ic = new Map();
-  for (const p of mem) for (const [id, amt] of p.ideas) ic.set(id, (ic.get(id) || 0) + amt);
-  const shared = [...ic].filter(([id]) => mem.filter((p) => p.ideas.has(id)).length >= 2).sort((a, b) => b[1] - a[1]);
-  if (shared.length && ctx.ideas.get(shared[0][0])) {
-    chips.push('NALOŽBA: ' + short(clean(ctx.ideas.get(shared[0][0]).body), 18).toUpperCase());
-    why.push(`Skupaj ste vložili ${shared[0][1]} € v isto idejo.`);
-  }
-
   const rh = mem.map((p) => p.ans.rhythm);
   if (rh.every((r) => r != null && r === rh[0])) chips.push(RHYTHM_CHIP[rh[0]]);
   if (!why.length) why.push('Algoritem pravi, da vas veže več, kot si mislite.');
@@ -198,8 +182,8 @@ function describe(idx, P, M, ctx) {
 
 /**
  * players: [{ id, answers, scenes }]
- * likes: { problems: Map(uid → Set(problemId)), ideas: Map(uid → Map(ideaId → €)) }
- * ctx: { problems: Map(id → {body}), ideas: Map(id → {body}) }
+ * likes: { problems: Map(uid → Set(problemId)) }
+ * ctx: { problems: Map(id → {body}) }
  */
 export function matchGroups(players, likes, ctx) {
   const P = players.map((p) => {
@@ -209,7 +193,6 @@ export function matchGroups(players, likes, ctx) {
       id: p.id, ans, bucket, score,
       scenes: new Set(p.scenes || []),
       probs: likes.problems.get(p.id) || new Set(),
-      ideas: likes.ideas.get(p.id) || new Map(),
     };
   });
   if (!P.length) return [];
@@ -232,16 +215,11 @@ export function matchGroups(players, likes, ctx) {
     .sort((a, b) => a.no - b.no);
 }
 
-// Kratek seznam idej za skupino: v kar so člani največ vložili (+ njihove lastne ideje).
-export function shortlistFor(members, players, ideas, n = 5) {
-  const set = new Set(members);
-  const score = new Map();
-  for (const p of players) {
-    if (!set.has(p.id)) continue;
-    for (const [id, amt] of Object.entries(p.invest || {})) score.set(id, (score.get(id) || 0) + amt);
-  }
-  for (const i of ideas) if (set.has(i.author) && i.kind !== 'worst') score.set(i.id, (score.get(i.id) || 0) + 150);
-  const byId = new Map(ideas.map((i) => [i.id, i]));
-  return [...score].filter(([id]) => byId.get(id) && byId.get(id).kind !== 'worst')
-    .sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => byId.get(id));
+// Kratek seznam problemov za ekipo: najprej tisti, ki jezijo največ članov.
+export function shortlistFor(members, likes, problems, n = 4) {
+  const all = [...problems, ...BANK];
+  const hits = (id) => members.filter((m) => likes.problems.get(m)?.has(id)).length;
+  return all
+    .map((p) => ({ p, s: hits(p.id) + (p.id.startsWith('b-') ? 0 : 0.4) + Math.random() * 0.2 }))
+    .sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.p);
 }
